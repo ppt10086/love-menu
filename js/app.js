@@ -743,6 +743,8 @@
       renderOrders();
     } else if (nextTab === 'wishes') {
       renderWishes();
+    } else if (nextTab === 'gacha') {
+      window.LoveGacha?.onEnter?.();
     }
   }
 
@@ -962,6 +964,13 @@
     }
     requestAnimationFrame(() => window.LGCrystal?.refreshAll?.());
   }
+
+  window.LoveApp = {
+    getMenu: () => state.menu,
+    addDishToCart: (dish) => addToCart(dish, [], 1),
+    dishCoverHtml,
+    toast,
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
