@@ -76,7 +76,7 @@
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
                 <span id="boboCount">50</span>
               </span>
-              <button type="button" class="bobo-add-btn" id="btnRefillBobo">+20</button>
+              <button type="button" class="bobo-add-btn" id="btnRefillBobo">+50</button>
             </div>
           </div>
 
@@ -306,6 +306,24 @@
         <button type="button" data-lg-button id="btnGachaAgain">再来一次</button>
         <button type="button" data-lg-button data-tone="tinted" id="btnGachaAddAll">加入餐篮</button>
         <button type="button" data-lg-button id="btnGachaClose">收下</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-screen Card Level Showcase Overlay (click any collected card) -->
+  <div id="cardShowcaseOverlay" class="showcase-overlay" hidden>
+    <canvas id="showcaseCanvas" class="showcase-canvas"></canvas>
+    <div id="showcaseFlash" class="gacha-flash"></div>
+    <div class="gacha-hud">
+      <span id="showcaseLevelTitle" class="gacha-effect-badge">Lv.0 · 清透微光</span>
+      <button type="button" id="btnCloseShowcase" class="gacha-skip-btn">关闭</button>
+    </div>
+    <div class="showcase-stage">
+      <div id="showcaseCardHost" class="showcase-card-host"></div>
+      <div id="showcaseLevelPills" class="showcase-level-pills"></div>
+      <div class="showcase-actions">
+        <button type="button" data-lg-button id="btnReplayShowcase">重播特效</button>
+        <button type="button" data-lg-button data-tone="tinted" id="btnShowcaseAddCart">加入餐篮</button>
       </div>
     </div>
   </div>

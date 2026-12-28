@@ -1694,3 +1694,274 @@ body.has-cart .dish-feed {
   max-width: 430px;
   margin: 0 auto;
 }
+
+/* ===== v2: Level Progress Bars, 60-Effect Props & Escalating Card Showcase ===== */
+.lv-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  background: var(--lg-accent);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-xp-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--track-bg);
+  overflow: hidden;
+}
+
+.col-xp-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lg-accent);
+  transition: width 0.35s ease;
+}
+
+.pull-lv-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #1d1d1f;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-up-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f5b82e;
+  color: #1d1d1f;
+  box-shadow: 0 0 12px rgba(245, 184, 46, 0.8);
+}
+
+.card-xp-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.card-xp-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(29, 29, 31, 0.12);
+  overflow: hidden;
+}
+
+.card-xp-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #d94668, #f5b82e);
+}
+
+.card-xp-text {
+  font-size: 9px;
+  font-weight: 700;
+  color: #1d1d1f;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Escalating Level Card Auras */
+.col-card.lv-1, .pull-card.lv-1, .showcase-card.lv-1 { box-shadow: 0 0 10px rgba(74, 168, 255, 0.35); }
+.col-card.lv-2, .pull-card.lv-2, .showcase-card.lv-2 { box-shadow: 0 0 16px rgba(200, 100, 255, 0.48); }
+.col-card.lv-3, .pull-card.lv-3, .showcase-card.lv-3 { box-shadow: 0 0 22px rgba(245, 184, 46, 0.56); border-color: #f5b82e !important; }
+.col-card.lv-4, .pull-card.lv-4, .showcase-card.lv-4 { box-shadow: 0 0 28px rgba(255, 107, 139, 0.65), 0 0 14px rgba(245, 184, 46, 0.5); border-color: #ff6b8b !important; }
+.col-card.lv-5, .pull-card.lv-5, .showcase-card.lv-5 {
+  border-color: #ffd166 !important;
+  box-shadow: 0 0 34px rgba(245, 184, 46, 0.8), 0 0 18px rgba(255, 107, 139, 0.65);
+  animation: holoPulse 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes holoPulse {
+  from { box-shadow: 0 0 20px rgba(245, 184, 46, 0.65), 0 0 12px rgba(255, 107, 139, 0.45); }
+  to { box-shadow: 0 0 38px rgba(245, 184, 46, 0.95), 0 0 26px rgba(200, 100, 255, 0.78); }
+}
+
+/* Additional 60-effect DOM Props */
+.gp-vault {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 6px solid #ffd166;
+  background: #17171d;
+  display: grid;
+  place-items: center;
+}
+.gp-vault-spoke {
+  position: absolute;
+  width: 120px;
+  height: 8px;
+  border-radius: 999px;
+}
+.gp-vault-spoke.r2 { transform: rotate(90deg); }
+.gp-vault-core {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.gp-cube {
+  width: 118px;
+  height: 118px;
+  border: 3px solid #5ed3ff;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+}
+.gp-cube-inner {
+  width: 58px;
+  height: 58px;
+  border: 3px solid #c864ff;
+  transform: rotate(45deg);
+  border-radius: 10px;
+}
+
+.gp-wheel {
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  border: 5px solid #ffd166;
+}
+
+.gp-blade-slash {
+  position: absolute;
+  width: 130vw;
+  height: 14px;
+  transform: rotate(-28deg);
+  border-radius: 999px;
+}
+.gp-blade-slash.s2 {
+  transform: rotate(28deg);
+}
+
+.gp-crystal {
+  width: 116px;
+  height: 116px;
+  border: 4px solid #7ef9ff;
+  background: rgba(255, 255, 255, 0.14);
+  transform: rotate(45deg);
+  border-radius: 14px;
+}
+
+/* Full-screen Card Level Showcase Overlay */
+.showcase-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #1b1726, #07070b);
+  overflow: hidden;
+}
+
+.showcase-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.showcase-stage {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 390px;
+  padding: 72px 18px calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.showcase-card-host {
+  display: flex;
+  justify-content: center;
+}
+
+.showcase-card {
+  position: relative;
+  width: 230px;
+  padding: 24px 18px;
+  border-radius: 22px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.94);
+  color: #1d1d1f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.showcase-card .pull-thumb {
+  width: 104px;
+  height: 104px;
+  border-radius: 20px;
+}
+
+.showcase-card .pull-stars { font-size: 19px; }
+.showcase-card .pull-name { font-size: 19px; }
+
+.showcase-level-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sc-lv-pill {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.sc-lv-pill.is-active {
+  background: #f5b82e;
+  color: #1d1d1f;
+  border-color: #f5b82e;
+}
+
+.sc-lv-pill.is-locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.showcase-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}

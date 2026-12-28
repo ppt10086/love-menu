@@ -1,34 +1,107 @@
-/* Love Menu · 祈愿 (20-Effect Elastic Gacha + Dish-Specific Reveal FX + Collection Gallery) */
+/* Love Menu · 祈愿 v2 (60 High-Impact Elastic Effects + Level-Up Progress + Escalating Card Showcase) */
 (function () {
   const STORE_KEY = 'love_menu_gacha_v1';
 
   const RARITY_COLOR = {
-    5: { main: '#f5b82e', glow: 'rgba(245, 184, 46, 0.65)', bg: '#3b2908' },
-    4: { main: '#c864ff', glow: 'rgba(200, 100, 255, 0.62)', bg: '#28133d' },
-    3: { main: '#4aa8ff', glow: 'rgba(74, 168, 255, 0.58)', bg: '#10243d' },
+    5: { main: '#f5b82e', alt: '#ff6b8b', glow: 'rgba(245, 184, 46, 0.72)', bg: '#332005' },
+    4: { main: '#c864ff', alt: '#5ed3ff', glow: 'rgba(200, 100, 255, 0.68)', bg: '#220f38' },
+    3: { main: '#4aa8ff', alt: '#7ef9ff', glow: 'rgba(74, 168, 255, 0.65)', bg: '#0c203a' },
   };
 
+  const SHOWCASE_TITLES = [
+    '清透微光',
+    '流光初现',
+    '霓虹棱镜',
+    '星辉圣殿',
+    '幻彩超新星',
+    '永恒星穹 MAX',
+  ];
+
+  // 12 visual families × 5 unique choreographies = 60 distinct draw effects
   const DRAW_EFFECTS = [
-    { id: 'meteor', name: '星穹流星' },
-    { id: 'zipper', name: '战术拉链' },
-    { id: 'twin-comet', name: '双星交汇' },
-    { id: 'prism', name: '水晶棱镜' },
-    { id: 'shower', name: '流星雨幕' },
-    { id: 'giftbox', name: '礼盒弹射' },
-    { id: 'capsule', name: '扭蛋滚落' },
-    { id: 'cloche', name: '主厨掀盖' },
-    { id: 'aurora', name: '极光帷幕' },
-    { id: 'collapse', name: '引力坍缩' },
-    { id: 'slot', name: '幸运拉霸' },
-    { id: 'tarot', name: '塔罗翻牌' },
-    { id: 'rift', name: '时空裂隙' },
-    { id: 'firework', name: '烟花绽放' },
-    { id: 'bubbles', name: '星泡升腾' },
-    { id: 'flame', name: '烈焰锅气' },
-    { id: 'scan', name: '光束扫描' },
-    { id: 'sakura', name: '樱花旋风' },
-    { id: 'heartbeat', name: '心跳共振' },
-    { id: 'stargate', name: '星门开启' },
+    // 1. 天体星穹
+    { id: 'meteor', name: '星穹流星', family: 'celestial', variant: 0, propType: 'none', hueShift: 0, shake: 1.0 },
+    { id: 'twin-comet', name: '双星交汇', family: 'celestial', variant: 1, propType: 'none', hueShift: 18, shake: 1.1 },
+    { id: 'shower', name: '流星雨幕', family: 'celestial', variant: 2, propType: 'none', hueShift: -15, shake: 1.2 },
+    { id: 'supernova', name: '超新星爆', family: 'celestial', variant: 3, propType: 'crystal', hueShift: 28, shake: 1.5 },
+    { id: 'blackhole', name: '黑洞视界', family: 'celestial', variant: 4, propType: 'portal', hueShift: -40, shake: 1.4 },
+
+    // 2. 机械拆封
+    { id: 'zipper', name: '战术拉链', family: 'mech', variant: 0, propType: 'zipper', hueShift: 0, shake: 1.1 },
+    { id: 'vault', name: '保险金库', family: 'mech', variant: 1, propType: 'vault', hueShift: 20, shake: 1.3 },
+    { id: 'cube', name: '量子魔方', family: 'mech', variant: 2, propType: 'cube', hueShift: -25, shake: 1.2 },
+    { id: 'clock', name: '齿轮星钟', family: 'mech', variant: 3, propType: 'vault', hueShift: 35, shake: 1.0 },
+    { id: 'pod', name: '电磁密封舱', family: 'mech', variant: 4, propType: 'capsule', hueShift: -50, shake: 1.3 },
+
+    // 3. 美食厨艺
+    { id: 'cloche', name: '主厨掀盖', family: 'culinary', variant: 0, propType: 'cloche', hueShift: 8, shake: 1.1 },
+    { id: 'flame', name: '烈焰锅气', family: 'culinary', variant: 1, propType: 'none', hueShift: -20, shake: 1.35 },
+    { id: 'soup-boil', name: '金汤沸腾', family: 'culinary', variant: 2, propType: 'cloche', hueShift: 25, shake: 1.0 },
+    { id: 'knife-flash', name: '流星刀光', family: 'culinary', variant: 3, propType: 'blade', hueShift: -10, shake: 1.4 },
+    { id: 'sugar-nebula', name: '糖丝星云', family: 'culinary', variant: 4, propType: 'none', hueShift: 45, shake: 0.95 },
+
+    // 4. 浪漫花雨
+    { id: 'sakura', name: '樱花旋风', family: 'romance', variant: 0, propType: 'none', hueShift: 330, shake: 0.9 },
+    { id: 'rose-burst', name: '玫瑰星爆', family: 'romance', variant: 1, propType: 'crystal', hueShift: 345, shake: 1.2 },
+    { id: 'heartbeat', name: '心跳共振', family: 'romance', variant: 2, propType: 'portal', hueShift: 350, shake: 1.3 },
+    { id: 'firefly', name: '萤火银河', family: 'romance', variant: 3, propType: 'none', hueShift: 55, shake: 0.85 },
+    { id: 'feather', name: '星羽飘落', family: 'romance', variant: 4, propType: 'tarot', hueShift: 290, shake: 0.9 },
+
+    // 5. 光学晶体
+    { id: 'prism', name: '水晶棱镜', family: 'crystal', variant: 0, propType: 'crystal', hueShift: 190, shake: 1.1 },
+    { id: 'kaleido', name: '万花筒境', family: 'crystal', variant: 1, propType: 'crystal', hueShift: 260, shake: 1.2 },
+    { id: 'mirror-fix', name: '碎镜重圆', family: 'crystal', variant: 2, propType: 'blade', hueShift: 175, shake: 1.3 },
+    { id: 'aurora', name: '七彩极光', family: 'crystal', variant: 3, propType: 'none', hueShift: 140, shake: 1.0 },
+    { id: 'holo-warp', name: '全息折跃', family: 'crystal', variant: 4, propType: 'cube', hueShift: 220, shake: 1.35 },
+
+    // 6. 能量武器
+    { id: 'rift', name: '时空裂隙', family: 'energy', variant: 0, propType: 'blade', hueShift: 200, shake: 1.45 },
+    { id: 'excalibur', name: '圣剑斩光', family: 'energy', variant: 1, propType: 'blade', hueShift: 45, shake: 1.55 },
+    { id: 'thunder', name: '雷霆万钧', family: 'energy', variant: 2, propType: 'none', hueShift: 210, shake: 1.6 },
+    { id: 'cannon', name: '轨道光炮', family: 'energy', variant: 3, propType: 'portal', hueShift: 15, shake: 1.55 },
+    { id: 'photon-grid', name: '光子矩阵', family: 'energy', variant: 4, propType: 'cube', hueShift: 165, shake: 1.25 },
+
+    // 7. 盲盒游乐
+    { id: 'giftbox', name: '礼盒弹射', family: 'toy', variant: 0, propType: 'giftbox', hueShift: 10, shake: 1.15 },
+    { id: 'capsule', name: '扭蛋滚落', family: 'toy', variant: 1, propType: 'capsule', hueShift: 30, shake: 1.1 },
+    { id: 'slot', name: '幸运拉霸', family: 'toy', variant: 2, propType: 'slot', hueShift: 42, shake: 1.25 },
+    { id: 'wheel', name: '黄金转盘', family: 'toy', variant: 3, propType: 'wheel', hueShift: 38, shake: 1.2 },
+    { id: 'pinball', name: '弹珠狂潮', family: 'toy', variant: 4, propType: 'none', hueShift: 110, shake: 1.3 },
+
+    // 8. 奇幻魔法
+    { id: 'tarot', name: '塔罗翻牌', family: 'magic', variant: 0, propType: 'tarot', hueShift: 270, shake: 1.1 },
+    { id: 'hexagram', name: '六芒法阵', family: 'magic', variant: 1, propType: 'portal', hueShift: 280, shake: 1.3 },
+    { id: 'stargate', name: '星门开启', family: 'magic', variant: 2, propType: 'portal', hueShift: 205, shake: 1.4 },
+    { id: 'rune-chain', name: '符文链解', family: 'magic', variant: 3, propType: 'vault', hueShift: 245, shake: 1.2 },
+    { id: 'alchemy', name: '炼金熔炉', family: 'magic', variant: 4, propType: 'crystal', hueShift: 32, shake: 1.35 },
+
+    // 9. 自然元素
+    { id: 'tornado', name: '龙卷风眼', family: 'nature', variant: 0, propType: 'none', hueShift: 170, shake: 1.3 },
+    { id: 'frost', name: '冰晶绽裂', family: 'nature', variant: 1, propType: 'crystal', hueShift: 195, shake: 1.2 },
+    { id: 'tide', name: '潮汐漩涡', family: 'nature', variant: 2, propType: 'none', hueShift: 205, shake: 1.15 },
+    { id: 'eclipse', name: '日蚀金环', family: 'nature', variant: 3, propType: 'portal', hueShift: 40, shake: 1.45 },
+    { id: 'fullmoon', name: '月相圆满', family: 'nature', variant: 4, propType: 'none', hueShift: 52, shake: 1.0 },
+
+    // 10. 赛博霓虹
+    { id: 'scan', name: '光束扫描', family: 'cyber', variant: 0, propType: 'none', hueShift: 185, shake: 1.0 },
+    { id: 'glitch', name: '故障跃迁', family: 'cyber', variant: 1, propType: 'cube', hueShift: 315, shake: 1.45 },
+    { id: 'datastream', name: '数据洪流', family: 'cyber', variant: 2, propType: 'zipper', hueShift: 155, shake: 1.2 },
+    { id: 'cyber-gate', name: '赛博霓虹门', family: 'cyber', variant: 3, propType: 'portal', hueShift: 300, shake: 1.35 },
+    { id: 'radar', name: '脉冲雷达', family: 'cyber', variant: 4, propType: 'wheel', hueShift: 145, shake: 1.1 },
+
+    // 11. 庆典烟火
+    { id: 'firework', name: '烟花绽放', family: 'festival', variant: 0, propType: 'none', hueShift: 12, shake: 1.3 },
+    { id: 'confetti', name: '金箔礼炮', family: 'festival', variant: 1, propType: 'giftbox', hueShift: 45, shake: 1.25 },
+    { id: 'lantern', name: '灯笼升空', family: 'festival', variant: 2, propType: 'none', hueShift: 22, shake: 0.9 },
+    { id: 'ribbon', name: '霓虹彩带', family: 'festival', variant: 3, propType: 'none', hueShift: 320, shake: 1.1 },
+    { id: 'spark-fall', name: '星火瀑布', family: 'festival', variant: 4, propType: 'none', hueShift: 35, shake: 1.35 },
+
+    // 12. 流体星泡
+    { id: 'bubbles', name: '星泡升腾', family: 'fluid', variant: 0, propType: 'capsule', hueShift: 195, shake: 0.95 },
+    { id: 'mercury', name: '液态水银', family: 'fluid', variant: 1, propType: 'none', hueShift: 220, shake: 1.2 },
+    { id: 'collapse', name: '引力坍缩', family: 'fluid', variant: 2, propType: 'portal', hueShift: 270, shake: 1.45 },
+    { id: 'ripple', name: '波纹共振', family: 'fluid', variant: 3, propType: 'none', hueShift: 185, shake: 1.1 },
+    { id: 'nebula', name: '星云诞生', family: 'fluid', variant: 4, propType: 'crystal', hueShift: 295, shake: 1.4 },
   ];
 
   const SOURCE_LABEL = {
@@ -46,24 +119,39 @@
   let revealTimer = 0;
   let activeParticles = [];
 
+  // Showcase state
+  let showcaseDish = null;
+  let showcaseMaxLv = 0;
+  let showcasePlayingLv = 0;
+  let showcaseRaf = 0;
+  let showcaseParticles = [];
+
   function loadState() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (raw && typeof raw.bobo === 'number') {
-        return {
-          bobo: raw.bobo,
-          collection: raw.collection || {},
-          pity: raw.pity || 0,
-        };
+        return { bobo: raw.bobo, collection: raw.collection || {}, pity: raw.pity || 0 };
       }
     } catch (_) {}
     return { bobo: 50, collection: {}, pity: 0 };
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(gState));
-    } catch (_) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(gState)); } catch (_) {}
+  }
+
+  // Level math: Lv.1 = 10, Lv.2 = +20 (30), Lv.3 = +30 (60), Lv.4 = +40 (100), ...
+  function getLevelInfo(count) {
+    const total = Math.max(0, Math.floor(count || 0));
+    let level = 0;
+    let remaining = total;
+    let need = 10;
+    while (remaining >= need) {
+      remaining -= need;
+      level += 1;
+      need = (level + 1) * 10;
+    }
+    return { level, current: remaining, need, ratio: need ? remaining / need : 0, total };
   }
 
   function esc(s) {
@@ -79,12 +167,30 @@
   }
 
   function getStars(dish) {
-    if (typeof window.getDishStars === 'function') return window.getDishStars(dish);
-    return 3;
+    return typeof window.getDishStars === 'function' ? window.getDishStars(dish) : 3;
   }
 
   function starsText(n) {
     return '★'.repeat(Math.max(3, Math.min(5, n)));
+  }
+
+  function hslAccent(baseHex, shift) {
+    if (!shift) return baseHex;
+    // Fast hex -> subtle hue variation
+    const n = parseInt(baseHex.slice(1), 16);
+    let r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    const nh = (h + shift * 0.45 + 360) % 360;
+    return `hsl(${Math.round(nh)}, ${Math.max(70, Math.round(s * 100))}%, ${Math.max(58, Math.round(l * 100))}%)`;
   }
 
   function pickOneDish(forceFive) {
@@ -96,18 +202,16 @@
       3: menu.filter((d) => getStars(d) === 3),
     };
     let tier = 3;
-    if (forceFive || gState.pity >= 14) {
-      tier = 5;
-    } else {
+    if (forceFive || gState.pity >= 14) tier = 5;
+    else {
       const r = Math.random();
-      if (r < 0.14) tier = 5;
-      else if (r < 0.48) tier = 4;
+      if (r < 0.16) tier = 5;
+      else if (r < 0.52) tier = 4;
       else tier = 3;
     }
-    const pool = (byStar[tier] && byStar[tier].length) ? byStar[tier] : menu;
+    const pool = byStar[tier]?.length ? byStar[tier] : menu;
     const dish = pool[Math.floor(Math.random() * pool.length)];
-    const actualStar = getStars(dish);
-    if (actualStar === 5) gState.pity = 0;
+    if (getStars(dish) === 5) gState.pity = 0;
     else gState.pity += 1;
     return dish;
   }
@@ -120,8 +224,7 @@
   function renderPoolPreview() {
     const box = document.getElementById('gachaPoolPreview');
     if (!box) return;
-    const menu = getMenu();
-    const featured = menu.filter((d) => getStars(d) === 5).slice(0, 4);
+    const featured = getMenu().filter((d) => getStars(d) === 5).slice(0, 4);
     box.innerHTML = featured
       .map((d) => {
         const cls = d.source_type === 'takeout' ? 'tone-takeout' : d.source_type === 'perk' ? 'tone-perk' : 'tone-homemade';
@@ -138,16 +241,14 @@
     if (prog) prog.textContent = `${collectedTotal} / ${menu.length}`;
     if (!track) return;
 
-    const list = menu.filter((d) => {
-      if (filterStar === 'all') return true;
-      return String(getStars(d)) === String(filterStar);
-    });
-
-    // Sort: collected first, then highest stars
+    const list = menu.filter((d) => filterStar === 'all' || String(getStars(d)) === String(filterStar));
     list.sort((a, b) => {
-      const ca = gState.collection[a.id] ? 1 : 0;
-      const cb = gState.collection[b.id] ? 1 : 0;
-      if (ca !== cb) return cb - ca;
+      const ca = gState.collection[a.id]?.count || 0;
+      const cb = gState.collection[b.id]?.count || 0;
+      if ((ca > 0) !== (cb > 0)) return cb > 0 ? 1 : -1;
+      const la = getLevelInfo(ca).level;
+      const lb = getLevelInfo(cb).level;
+      if (la !== lb) return lb - la;
       return getStars(b) - getStars(a);
     });
 
@@ -155,15 +256,18 @@
       .map((d) => {
         const entry = gState.collection[d.id];
         const st = getStars(d);
-        const cls = d.source_type === 'takeout' ? 'tone-takeout' : d.source_type === 'perk' ? 'tone-perk' : 'tone-homemade';
         if (entry) {
-          const cover = window.LoveApp.dishCoverHtml(d);
+          const info = getLevelInfo(entry.count);
+          const lvCls = `lv-${Math.min(5, info.level)}`;
+          const pct = Math.round(info.ratio * 100);
           return `
-          <button type="button" class="col-card is-owned star-${st}" data-dish-id="${esc(d.id)}">
+          <button type="button" class="col-card is-owned star-${st} ${lvCls}" data-dish-id="${esc(d.id)}">
+            <span class="lv-badge">Lv.${info.level}</span>
             <span class="col-count">×${entry.count}</span>
-            <div class="col-thumb">${cover}</div>
+            <div class="col-thumb">${window.LoveApp.dishCoverHtml(d)}</div>
             <div class="col-stars">${starsText(st)}</div>
             <div class="col-name">${esc(d.name)}</div>
+            <div class="col-xp-bar"><span style="width:${pct}%"></span></div>
           </button>`;
         }
         return `
@@ -180,7 +284,7 @@
     track.querySelectorAll('.col-card.is-owned').forEach((card) => {
       card.addEventListener('click', () => {
         const dish = getMenu().find((d) => d.id === card.dataset.dishId);
-        if (dish) window.LoveApp?.addDishToCart(dish);
+        if (dish) openCardShowcase(dish);
       });
     });
   }
@@ -198,89 +302,47 @@
     return { ctx, w, h };
   }
 
-  function spawnParticles(list) {
-    activeParticles.push(...list);
-  }
-
-  function renderDishSpecificParticles(dish, w, h) {
-    const cx = w / 2;
-    const cy = h / 2;
-    const cat = dish.category || '';
-    const src = dish.source_type || 'homemade';
-    const out = [];
-
-    if (src === 'perk') {
-      // Burst of glowing hearts
-      for (let i = 0; i < 28; i++) {
-        const ang = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
-        const spd = 2.5 + Math.random() * 4.5;
-        out.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2, r: 5 + Math.random() * 5, alpha: 1, life: 0, max: 60 + Math.random() * 25, color: i % 2 ? '#ff6b8b' : '#ffd166', shape: 'heart' });
-      }
-    } else if (cat === '奶茶甜品') {
-      // Glossy pearls & pastel confetti
-      for (let i = 0; i < 32; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 2 + Math.random() * 5;
-        out.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1, r: 4 + Math.random() * 6, alpha: 1, life: 0, max: 65, color: ['#f8a5c2', '#ffeaa7', '#a29bfe', '#ffffff'][i % 4], shape: 'circle' });
-      }
-    } else if (cat === '深夜夜宵') {
-      // Sizzling sparks
-      for (let i = 0; i < 36; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 3 + Math.random() * 6;
-        out.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2 + Math.random() * 3, alpha: 1, life: 0, max: 45 + Math.random() * 20, color: i % 2 ? '#ff7b29' : '#ffd166', shape: 'spark' });
-      }
-    } else if (cat === '暖胃汤羹') {
-      // Rising warm rings
-      for (let i = 0; i < 6; i++) {
-        out.push({ x: cx, y: cy + 40 - i * 16, vx: 0, vy: -1.4 - i * 0.25, r: 16 + i * 12, alpha: 0.75, life: 0, max: 70, color: '#ffe5a8', shape: 'ring' });
-      }
-    } else if (src === 'takeout') {
-      // Speed streaks
-      for (let i = 0; i < 26; i++) {
-        const ang = (Math.PI * 2 * i) / 26;
-        out.push({ x: cx + Math.cos(ang) * 20, y: cy + Math.sin(ang) * 20, vx: Math.cos(ang) * 9, vy: Math.sin(ang) * 9, r: 3, alpha: 0.95, life: 0, max: 35, color: '#ffb366', shape: 'spark' });
-      }
-    } else {
-      // Homemade golden steam stars
-      for (let i = 0; i < 24; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 2 + Math.random() * 4;
-        out.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.8, r: 4 + Math.random() * 4, alpha: 1, life: 0, max: 60, color: i % 2 ? '#ffd166' : '#ff9f43', shape: 'star' });
-      }
-    }
-    spawnParticles(out);
-  }
-
   function drawParticle(ctx, p) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, p.alpha);
     ctx.fillStyle = p.color;
     ctx.strokeStyle = p.color;
     if (p.shape === 'ring') {
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = p.lw || 3;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.stroke();
     } else if (p.shape === 'spark') {
       ctx.lineWidth = p.r;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - p.vx * 2.4, p.y - p.vy * 2.4);
+      ctx.lineTo(p.x - p.vx * 3.2, p.y - p.vy * 3.2);
       ctx.stroke();
+    } else if (p.shape === 'shard') {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot || 0);
+      ctx.beginPath();
+      ctx.moveTo(0, -p.r * 1.4);
+      ctx.lineTo(p.r * 0.7, 0);
+      ctx.lineTo(0, p.r * 1.4);
+      ctx.lineTo(-p.r * 0.7, 0);
+      ctx.closePath();
+      ctx.fill();
     } else if (p.shape === 'star') {
       ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot || 0);
       ctx.beginPath();
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2;
-        ctx.lineTo(Math.cos(a) * p.r * 1.4, Math.sin(a) * p.r * 1.4);
-        ctx.lineTo(Math.cos(a + Math.PI / 4) * p.r * 0.45, Math.sin(a + Math.PI / 4) * p.r * 0.45);
+        ctx.lineTo(Math.cos(a) * p.r * 1.8, Math.sin(a) * p.r * 1.8);
+        ctx.lineTo(Math.cos(a + Math.PI / 4) * p.r * 0.42, Math.sin(a + Math.PI / 4) * p.r * 0.42);
       }
       ctx.closePath();
       ctx.fill();
     } else if (p.shape === 'heart') {
       ctx.translate(p.x, p.y);
-      const s = p.r / 6;
+      const s = p.r / 5.5;
       ctx.scale(s, s);
       ctx.beginPath();
       ctx.moveTo(0, 4);
@@ -295,305 +357,334 @@
     ctx.restore();
   }
 
-  function buildDomProp(effectId, color) {
+  function buildBurstParticles(w, h, colorA, colorB, count, shapes) {
+    const cx = w / 2, cy = h / 2;
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const spd = 2.5 + Math.random() * 11;
+      arr.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (Math.random() * 1.5),
+        r: 2.5 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        alpha: 1,
+        life: 0,
+        max: 45 + Math.random() * 40,
+        color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? colorA : colorB,
+        shape: shapes[i % shapes.length],
+      });
+    }
+    return arr;
+  }
+
+  function renderDishSpecificParticles(dish, w, h, bonusCount = 0) {
+    const st = getStars(dish);
+    const tier = RARITY_COLOR[st] || RARITY_COLOR[3];
+    const cat = dish.category || '';
+    const src = dish.source_type || 'homemade';
+    let shapes = ['star', 'spark', 'circle'];
+    let cA = tier.main, cB = tier.alt;
+    if (src === 'perk') { shapes = ['heart', 'star', 'circle']; cA = '#ff6b8b'; cB = '#ffd166'; }
+    else if (cat === '奶茶甜品') { shapes = ['circle', 'star', 'shard']; cA = '#ff9ff3'; cB = '#ffeaa7'; }
+    else if (cat === '深夜夜宵') { shapes = ['spark', 'shard', 'star']; cA = '#ff7b29'; cB = '#ffd166'; }
+    else if (cat === '暖胃汤羹') { shapes = ['ring', 'circle', 'star']; cA = '#ffe5a8'; cB = tier.main; }
+    else if (src === 'takeout') { shapes = ['spark', 'shard']; cA = '#ffb366'; cB = tier.main; }
+    activeParticles.push(...buildBurstParticles(w, h, cA, cB, 75 + bonusCount, shapes));
+  }
+
+  function buildDomProp(propType, colorA, colorB) {
     const props = document.getElementById('gachaProps');
     if (!props) return;
     props.innerHTML = '';
+    if (propType === 'none') return;
 
-    if (effectId === 'zipper') {
-      props.innerHTML = `
-        <div class="gp-bag">
-          <div class="gp-bag-top"></div>
-          <div class="gp-zip-track"><div class="gp-zip-glow" style="background:${color};box-shadow:0 0 28px ${color}"></div><div class="gp-zip-pull"></div></div>
-          <div class="gp-bag-bot"></div>
-        </div>`;
+    if (propType === 'zipper') {
+      props.innerHTML = `<div class="gp-bag"><div class="gp-bag-top"></div><div class="gp-zip-track"><div class="gp-zip-glow" style="background:linear-gradient(90deg,${colorA},${colorB});box-shadow:0 0 36px ${colorA}"></div><div class="gp-zip-pull"></div></div><div class="gp-bag-bot"></div></div>`;
       if (window.gsap) {
-        window.gsap.fromTo('.gp-bag', { scale: 0.72, y: 60 }, { scale: 1, y: 0, duration: 0.42, ease: 'elastic.out(1, 0.55)' });
-        window.gsap.fromTo('.gp-zip-pull', { x: -130 }, { x: 130, duration: 0.72, delay: 0.25, ease: 'power3.inOut' });
-        window.gsap.fromTo('.gp-zip-glow', { scaleX: 0 }, { scaleX: 1, duration: 0.72, delay: 0.25, ease: 'power3.inOut' });
-        window.gsap.to('.gp-bag-top', { y: -110, rotation: -6, opacity: 0, duration: 0.45, delay: 0.92, ease: 'power3.in' });
-        window.gsap.to('.gp-bag-bot', { y: 110, rotation: 5, opacity: 0, duration: 0.45, delay: 0.92, ease: 'power3.in' });
+        window.gsap.fromTo('.gp-bag', { scale: 0.55, y: 80, rotation: -8 }, { scale: 1.05, y: 0, rotation: 0, duration: 0.42, ease: 'elastic.out(1, 0.45)' });
+        window.gsap.fromTo('.gp-zip-pull', { x: -140 }, { x: 140, duration: 0.68, delay: 0.22, ease: 'expo.inOut' });
+        window.gsap.fromTo('.gp-zip-glow', { scaleX: 0 }, { scaleX: 1, duration: 0.68, delay: 0.22, ease: 'expo.inOut' });
+        window.gsap.to('.gp-bag-top', { y: -180, rotation: -12, opacity: 0, duration: 0.42, delay: 0.9, ease: 'power4.in' });
+        window.gsap.to('.gp-bag-bot', { y: 180, rotation: 10, opacity: 0, duration: 0.42, delay: 0.9, ease: 'power4.in' });
       }
-    } else if (effectId === 'cloche') {
-      props.innerHTML = `
-        <div class="gp-cloche-wrap">
-          <div class="gp-beam" style="background:linear-gradient(to top, ${color}, transparent)"></div>
-          <div class="gp-cloche-dome"></div>
-          <div class="gp-cloche-plate"></div>
-        </div>`;
+    } else if (propType === 'cloche') {
+      props.innerHTML = `<div class="gp-cloche-wrap"><div class="gp-beam" style="background:linear-gradient(to top, ${colorA}, ${colorB}, transparent)"></div><div class="gp-cloche-dome"></div><div class="gp-cloche-plate"></div></div>`;
       if (window.gsap) {
-        window.gsap.fromTo('.gp-cloche-wrap', { scale: 0.7, y: 70 }, { scale: 1, y: 0, duration: 0.36, ease: 'back.out(1.9)' });
-        window.gsap.to('.gp-cloche-dome', { x: 4, repeat: 5, yoyo: true, duration: 0.05, delay: 0.35 });
-        window.gsap.to('.gp-cloche-dome', { y: -220, rotation: -18, opacity: 0, duration: 0.55, delay: 0.68, ease: 'power3.in' });
-        window.gsap.fromTo('.gp-beam', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 0.95, duration: 0.42, delay: 0.68, ease: 'power3.out' });
+        window.gsap.fromTo('.gp-cloche-wrap', { scale: 0.6, y: 90 }, { scale: 1.08, y: 0, duration: 0.36, ease: 'back.out(2.2)' });
+        window.gsap.to('.gp-cloche-dome', { x: 7, repeat: 6, yoyo: true, duration: 0.04, delay: 0.32 });
+        window.gsap.to('.gp-cloche-dome', { y: -280, rotation: -24, opacity: 0, duration: 0.5, delay: 0.64, ease: 'power4.in' });
+        window.gsap.fromTo('.gp-beam', { scaleY: 0, opacity: 0 }, { scaleY: 1.6, opacity: 1, duration: 0.4, delay: 0.64, ease: 'expo.out' });
       }
-    } else if (effectId === 'giftbox') {
-      props.innerHTML = `
-        <div class="gp-gift">
-          <div class="gp-gift-lid" style="border-color:${color}"></div>
-          <div class="gp-gift-body" style="border-color:${color}"></div>
-        </div>`;
+    } else if (propType === 'giftbox') {
+      props.innerHTML = `<div class="gp-gift"><div class="gp-gift-lid" style="border-color:${colorA};box-shadow:0 0 28px ${colorA}"></div><div class="gp-gift-body" style="border-color:${colorB};box-shadow:0 0 24px ${colorB}"></div></div>`;
       if (window.gsap) {
-        window.gsap.fromTo('.gp-gift', { scale: 0.4, rotation: -12 }, { scale: 1, rotation: 0, duration: 0.48, ease: 'elastic.out(1, 0.45)' });
-        window.gsap.to('.gp-gift-lid', { y: -170, x: 45, rotation: 38, opacity: 0, duration: 0.5, delay: 0.62, ease: 'power3.out' });
-        window.gsap.to('.gp-gift-body', { scale: 1.28, opacity: 0, duration: 0.42, delay: 0.78, ease: 'power2.in' });
+        window.gsap.fromTo('.gp-gift', { scale: 0.25, rotation: -22 }, { scale: 1.15, rotation: 0, duration: 0.48, ease: 'elastic.out(1.2, 0.4)' });
+        window.gsap.to('.gp-gift-lid', { y: -240, x: 70, rotation: 62, opacity: 0, duration: 0.48, delay: 0.58, ease: 'power4.out' });
+        window.gsap.to('.gp-gift-body', { scale: 1.5, opacity: 0, duration: 0.38, delay: 0.72, ease: 'power3.in' });
       }
-    } else if (effectId === 'capsule') {
-      props.innerHTML = `
-        <div class="gp-capsule">
-          <div class="gp-cap-top" style="background:${color}"></div>
-          <div class="gp-cap-bot"></div>
-        </div>`;
+    } else if (propType === 'capsule') {
+      props.innerHTML = `<div class="gp-capsule"><div class="gp-cap-top" style="background:${colorA};box-shadow:0 0 32px ${colorA}"></div><div class="gp-cap-bot"></div></div>`;
       if (window.gsap) {
-        window.gsap.fromTo('.gp-capsule', { y: -260, rotation: -220 }, { y: 0, rotation: 0, duration: 0.62, ease: 'bounce.out' });
-        window.gsap.to('.gp-cap-top', { y: -110, rotation: -35, opacity: 0, duration: 0.42, delay: 0.74, ease: 'power3.out' });
-        window.gsap.to('.gp-cap-bot', { y: 110, rotation: 35, opacity: 0, duration: 0.42, delay: 0.74, ease: 'power3.out' });
+        window.gsap.fromTo('.gp-capsule', { y: -320, rotation: -360 }, { y: 0, rotation: 0, duration: 0.58, ease: 'bounce.out' });
+        window.gsap.to('.gp-cap-top', { y: -150, rotation: -48, opacity: 0, duration: 0.4, delay: 0.7, ease: 'power4.out' });
+        window.gsap.to('.gp-cap-bot', { y: 150, rotation: 48, opacity: 0, duration: 0.4, delay: 0.7, ease: 'power4.out' });
       }
-    } else if (effectId === 'tarot') {
-      props.innerHTML = `<div class="gp-tarot" style="border-color:${color};box-shadow:0 0 42px ${color}"><svg viewBox="0 0 24 24" fill="${color}"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></div>`;
+    } else if (propType === 'tarot') {
+      props.innerHTML = `<div class="gp-tarot" style="border-color:${colorA};box-shadow:0 0 56px ${colorA}, inset 0 0 28px ${colorB}"><svg viewBox="0 0 24 24" fill="${colorA}"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></div>`;
       if (window.gsap) {
-        window.gsap.fromTo('.gp-tarot', { scale: 0.3, rotationY: 0 }, { scale: 1.15, rotationY: 720, duration: 1.05, ease: 'power4.inOut' });
-        window.gsap.to('.gp-tarot', { scale: 1.7, opacity: 0, duration: 0.25, delay: 1.02 });
+        window.gsap.fromTo('.gp-tarot', { scale: 0.2, rotationY: 0 }, { scale: 1.25, rotationY: 1080, duration: 0.98, ease: 'power4.inOut' });
+        window.gsap.to('.gp-tarot', { scale: 2.2, opacity: 0, duration: 0.28, delay: 0.95 });
       }
-    } else if (effectId === 'slot') {
-      props.innerHTML = `
-        <div class="gp-slot" style="border-color:${color}">
-          <div class="gp-reel"><span>★</span><span>◆</span><span>●</span><span>★</span></div>
-          <div class="gp-reel"><span>●</span><span>★</span><span>◆</span><span>★</span></div>
-          <div class="gp-reel"><span>◆</span><span>●</span><span>★</span><span>★</span></div>
-        </div>`;
+    } else if (propType === 'slot') {
+      props.innerHTML = `<div class="gp-slot" style="border-color:${colorA};box-shadow:0 0 42px ${colorA}"><div class="gp-reel"><span>★</span><span>◆</span><span>●</span><span>★</span></div><div class="gp-reel"><span>●</span><span>★</span><span>◆</span><span>★</span></div><div class="gp-reel"><span>◆</span><span>●</span><span>★</span><span>★</span></div></div>`;
       if (window.gsap) {
-        window.gsap.fromTo('.gp-slot', { scale: 0.7, y: 40 }, { scale: 1, y: 0, duration: 0.32, ease: 'back.out(2)' });
+        window.gsap.fromTo('.gp-slot', { scale: 0.55, y: 60 }, { scale: 1.12, y: 0, duration: 0.34, ease: 'elastic.out(1, 0.5)' });
         document.querySelectorAll('.gp-reel').forEach((r, idx) => {
-          window.gsap.fromTo(r, { y: 0 }, { y: -180, duration: 0.55 + idx * 0.16, delay: 0.12, ease: 'back.out(1.6)' });
+          window.gsap.fromTo(r, { y: 0 }, { y: -180, duration: 0.48 + idx * 0.14, delay: 0.12, ease: 'back.out(2)' });
         });
       }
-    } else if (effectId === 'stargate' || effectId === 'prism' || effectId === 'heartbeat') {
-      const rings = effectId === 'heartbeat' ? 3 : 4;
-      props.innerHTML = Array.from({ length: rings }, (_, i) => `<div class="gp-gate-ring" style="--i:${i};border-color:${color};box-shadow:0 0 24px ${color}"></div>`).join('');
+    } else if (propType === 'vault') {
+      props.innerHTML = `<div class="gp-vault" style="border-color:${colorA};box-shadow:0 0 48px ${colorA}"><div class="gp-vault-spoke" style="background:${colorB}"></div><div class="gp-vault-spoke r2" style="background:${colorB}"></div><div class="gp-vault-core" style="background:${colorA}"></div></div>`;
+      if (window.gsap) {
+        window.gsap.fromTo('.gp-vault', { scale: 0.4, rotation: -180 }, { scale: 1.15, rotation: 360, duration: 0.85, ease: 'back.out(1.7)' });
+        window.gsap.to('.gp-vault', { scale: 2.1, opacity: 0, duration: 0.32, delay: 0.88, ease: 'power3.in' });
+      }
+    } else if (propType === 'cube') {
+      props.innerHTML = `<div class="gp-cube" style="border-color:${colorA};box-shadow:0 0 44px ${colorA}, inset 0 0 28px ${colorB}"><div class="gp-cube-inner" style="border-color:${colorB}"></div></div>`;
+      if (window.gsap) {
+        window.gsap.fromTo('.gp-cube', { scale: 0.2, rotation: 0 }, { scale: 1.3, rotation: 360, duration: 0.88, ease: 'elastic.out(1, 0.5)' });
+        window.gsap.to('.gp-cube', { scale: 2.4, opacity: 0, duration: 0.28, delay: 0.9, ease: 'power4.in' });
+      }
+    } else if (propType === 'wheel') {
+      props.innerHTML = `<div class="gp-wheel" style="border-color:${colorA};box-shadow:0 0 48px ${colorA};background:repeating-conic-gradient(${colorA}55 0deg 30deg, transparent 30deg 60deg)"></div>`;
+      if (window.gsap) {
+        window.gsap.fromTo('.gp-wheel', { scale: 0.3, rotation: 0 }, { scale: 1.18, rotation: 900, duration: 1.0, ease: 'power4.inOut' });
+        window.gsap.to('.gp-wheel', { scale: 2.2, opacity: 0, duration: 0.28, delay: 0.96 });
+      }
+    } else if (propType === 'blade') {
+      props.innerHTML = `<div class="gp-blade-slash" style="background:linear-gradient(90deg,transparent,#fff,${colorA},transparent);box-shadow:0 0 48px ${colorA}"></div><div class="gp-blade-slash s2" style="background:linear-gradient(90deg,transparent,#fff,${colorB},transparent);box-shadow:0 0 48px ${colorB}"></div>`;
+      if (window.gsap) {
+        window.gsap.fromTo('.gp-blade-slash', { scaleX: 0, opacity: 0 }, { scaleX: 1.3, opacity: 1, duration: 0.28, stagger: 0.18, ease: 'expo.out' });
+        window.gsap.to('.gp-blade-slash', { scaleY: 3.5, opacity: 0, duration: 0.34, delay: 0.52, ease: 'power3.in' });
+      }
+    } else if (propType === 'crystal') {
+      props.innerHTML = `<div class="gp-crystal" style="border-color:${colorA};box-shadow:0 0 56px ${colorA}, inset 0 0 36px ${colorB}"></div>`;
+      if (window.gsap) {
+        window.gsap.fromTo('.gp-crystal', { scale: 0.15, rotation: 45 }, { scale: 1.25, rotation: 405, duration: 0.78, ease: 'elastic.out(1, 0.45)' });
+        window.gsap.to('.gp-crystal', { scale: 2.8, opacity: 0, duration: 0.32, delay: 0.84, ease: 'power3.in' });
+      }
+    } else if (propType === 'portal') {
+      props.innerHTML = Array.from({ length: 5 }, (_, i) => `<div class="gp-gate-ring" style="--i:${i};border-color:${i % 2 ? colorB : colorA};box-shadow:0 0 30px ${i % 2 ? colorB : colorA}"></div>`).join('');
       if (window.gsap) {
         document.querySelectorAll('.gp-gate-ring').forEach((el, i) => {
-          if (effectId === 'heartbeat') {
-            window.gsap.fromTo(el, { scale: 0.2, opacity: 0 }, { scale: 1.4 + i * 0.35, opacity: 1, duration: 0.26, delay: i * 0.28, yoyo: true, repeat: 1, ease: 'power3.out' });
-          } else {
-            window.gsap.fromTo(el, { scale: 0.15, rotation: i * 45, opacity: 0 }, { scale: 1 + i * 0.36, rotation: i * 45 + 180, opacity: 1, duration: 0.9, ease: 'elastic.out(1, 0.55)' });
-          }
+          window.gsap.fromTo(el, { scale: 0.08, rotation: i * 40, opacity: 0 }, { scale: 1.0 + i * 0.36, rotation: i * 40 + 260, opacity: 1, duration: 0.86, ease: 'elastic.out(1, 0.48)' });
         });
       }
     }
   }
 
-  function runCanvasEffect(effectId, tierColor, durationMs, onDone) {
+  function runCanvasEffect(effect, colorA, colorB, durationMs, onDone) {
     const canvas = document.getElementById('gachaCanvas');
     if (!canvas) { onDone(); return; }
     const { ctx, w, h } = resizeCanvas(canvas);
     const start = performance.now();
     activeParticles = [];
+    const { family, variant, shake } = effect;
+
+    // Pre-generate seeds for deterministic smooth motion
+    const seeds = Array.from({ length: 48 }, (_, i) => ({
+      a: (Math.PI * 2 * i) / 48 + Math.sin(i * 3.1) * 0.15,
+      r: 0.25 + ((i * 37) % 100) / 100,
+      spd: 0.6 + ((i * 19) % 100) / 80,
+      sz: 2 + (i % 6) * 1.4,
+    }));
 
     function frame(now) {
       if (!animating) return;
       const t = Math.min(1, (now - start) / durationMs);
-      const cx = w / 2;
-      const cy = h / 2;
+      const cx = w / 2, cy = h / 2;
 
-      ctx.fillStyle = 'rgba(12, 12, 16, 0.24)';
+      // Subtle motion trail fade
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(8, 8, 12, 0.22)';
       ctx.fillRect(0, 0, w, h);
 
-      // Unique canvas choreography per effect
-      if (effectId === 'meteor' || effectId === 'shower') {
-        const count = effectId === 'shower' ? 7 : 1;
+      // Luminous additive layer (+100% visual punch)
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Background speed-lines burst accelerating toward climax
+      const speedAlpha = Math.max(0, (t - 0.15) * 0.45);
+      if (speedAlpha > 0) {
+        ctx.strokeStyle = t > 0.7 ? colorA : colorB;
+        ctx.globalAlpha = speedAlpha;
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 18; i++) {
+          const a = (Math.PI * 2 * i) / 18 + t * (variant % 2 === 0 ? 1.5 : -1.5);
+          const inner = (1 - t * 0.65) * 90;
+          const outer = inner + 140 + t * 180;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+          ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Family-specific hero canvas choreography with 5 distinct variants each
+      if (family === 'celestial') {
+        const count = variant === 2 ? 12 : variant === 1 ? 2 : 1;
         for (let i = 0; i < count; i++) {
-          const lt = Math.max(0, Math.min(1, (t - i * 0.06) / 0.65));
-          const sx = w * (0.95 - i * 0.08);
-          const sy = -40 - i * 20;
-          const mx = sx + (cx - sx) * Math.pow(lt, 1.4);
-          const my = sy + (cy - sy) * Math.pow(lt, 1.4);
+          const lt = Math.max(0, Math.min(1, (t - i * 0.04) / 0.66));
+          const sx = variant === 1 ? (i === 0 ? w * 0.05 : w * 0.95) : w * (0.98 - i * 0.07);
+          const sy = variant === 1 ? h * (0.1 + i * 0.8) : -40 - i * 18;
+          const mx = sx + (cx - sx) * Math.pow(lt, 1.55);
+          const my = sy + (cy - sy) * Math.pow(lt, 1.55);
           if (lt > 0 && lt < 1) {
-            const grad = ctx.createLinearGradient(mx, my, mx + 140, my - 180);
-            grad.addColorStop(0, '#ffffff');
-            grad.addColorStop(0.25, tierColor);
-            grad.addColorStop(1, 'transparent');
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = effectId === 'shower' ? 3 : 6;
-            ctx.beginPath();
-            ctx.moveTo(mx, my);
-            ctx.lineTo(mx + 140, my - 180);
-            ctx.stroke();
+            const g = ctx.createLinearGradient(mx, my, mx + (sx - cx) * 0.5, my + (sy - cy) * 0.5);
+            g.addColorStop(0, '#fff');
+            g.addColorStop(0.25, i % 2 ? colorB : colorA);
+            g.addColorStop(1, 'transparent');
+            ctx.strokeStyle = g;
+            ctx.lineWidth = variant === 2 ? 4 : 9;
+            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + (sx - cx) * 0.5, my + (sy - cy) * 0.5); ctx.stroke();
             ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.arc(mx, my, effectId === 'shower' ? 4 : 8, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(mx, my, variant === 2 ? 5 : 10, 0, Math.PI * 2); ctx.fill();
           }
         }
-        if (t > 0.62) {
-          const r = (t - 0.62) * Math.max(w, h) * 1.4;
-          ctx.strokeStyle = tierColor;
-          ctx.lineWidth = Math.max(1, (1 - t) * 18);
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      } else if (effectId === 'twin-comet') {
-        const ang = t * Math.PI * 5;
-        const dist = (1 - Math.pow(t, 1.3)) * Math.min(w, h) * 0.55;
-        [0, Math.PI].forEach((offset) => {
-          const x = cx + Math.cos(ang + offset) * dist;
-          const y = cy + Math.sin(ang + offset) * dist;
-          ctx.fillStyle = offset === 0 ? tierColor : '#ffffff';
-          ctx.beginPath();
-          ctx.arc(x, y, 7 + t * 5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (effectId === 'rift') {
-        const len = Math.min(w, h) * 0.9 * Math.min(1, t * 2);
-        const open = Math.max(0, (t - 0.35) * 48);
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(-0.45);
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = tierColor;
-        ctx.shadowBlur = 32;
-        ctx.fillRect(-len / 2, -open / 2 - 2, len, open + 4);
-        ctx.restore();
-      } else if (effectId === 'firework') {
-        if (t < 0.45) {
-          const ry = h - (t / 0.45) * (h * 0.52);
-          ctx.fillStyle = tierColor;
-          ctx.beginPath();
-          ctx.arc(cx, ry, 5, 0, Math.PI * 2);
-          ctx.fill();
+      } else if (family === 'energy') {
+        if (variant === 2) {
+          // Thunder lightning arcs
+          for (let b = 0; b < 5; b++) {
+            ctx.strokeStyle = b % 2 ? '#fff' : colorA;
+            ctx.lineWidth = b === 0 ? 5 : 2.5;
+            ctx.beginPath();
+            let px = (w / 5) * b + w * 0.1, py = 0;
+            ctx.moveTo(px, py);
+            for (let s = 1; s <= 10; s++) {
+              px += (cx - px) * 0.25 + (Math.random() - 0.5) * 65;
+              py = (h * t * 1.15 * s) / 10;
+              ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
         } else {
-          const bt = (t - 0.45) / 0.55;
+          // High-impact slashes & beam cannons
+          const beams = variant + 2;
+          for (let i = 0; i < beams; i++) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-0.45 + i * 0.65 + t * 0.4);
+            ctx.fillStyle = i % 2 ? colorA : colorB;
+            ctx.fillRect(-w, -6 - t * 24, w * 2, 12 + t * 48);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-w, -3, w * 2, 6);
+            ctx.restore();
+          }
+        }
+      } else if (family === 'romance') {
+        seeds.forEach((s, i) => {
+          const a = s.a + t * (variant === 0 ? 6 : 2.5) * (i % 2 ? 1 : -1);
+          const d = (variant === 2 ? Math.sin(t * Math.PI * 3) * 0.3 + 0.5 : 1 - t * 0.6) * s.r * Math.min(w, h) * 0.9;
+          drawParticle(ctx, {
+            x: cx + Math.cos(a) * d,
+            y: cy + Math.sin(a) * d,
+            r: s.sz * 1.4,
+            alpha: 0.9,
+            color: i % 3 === 0 ? '#fff' : i % 2 ? colorA : colorB,
+            shape: variant === 1 || variant === 2 ? 'heart' : 'star',
+          });
+        });
+      } else if (family === 'festival') {
+        const bursts = variant === 0 ? 3 : 2;
+        for (let b = 0; b < bursts; b++) {
+          const bt = Math.max(0, (t - b * 0.16) / 0.72);
+          if (bt <= 0) continue;
+          const bx = cx + (b - (bursts - 1) / 2) * 90;
+          const by = cy - (b % 2) * 70;
           for (let i = 0; i < 36; i++) {
-            const a = (Math.PI * 2 * i) / 36;
-            const d = bt * 200;
-            ctx.fillStyle = i % 2 ? tierColor : '#fff';
-            ctx.globalAlpha = 1 - bt;
+            const a = (Math.PI * 2 * i) / 36 + b;
+            const d = bt * 240;
+            ctx.fillStyle = i % 3 === 0 ? '#fff' : i % 2 ? colorA : colorB;
             ctx.beginPath();
-            ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d + bt * bt * 60, 3.5, 0, Math.PI * 2);
+            ctx.arc(bx + Math.cos(a) * d, by + Math.sin(a) * d + bt * bt * 80, 4, 0, Math.PI * 2);
             ctx.fill();
           }
-          ctx.globalAlpha = 1;
-        }
-      } else if (effectId === 'aurora') {
-        for (let i = 0; i < 4; i++) {
-          ctx.save();
-          ctx.globalAlpha = 0.25;
-          ctx.fillStyle = i % 2 ? tierColor : '#ffffff';
-          const shift = t * 180 * (i % 2 ? 1 : -1);
-          ctx.beginPath();
-          ctx.ellipse(cx + shift, cy + (i - 1.5) * 80, w * 0.55, 42, 0.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      } else if (effectId === 'collapse') {
-        for (let i = 0; i < 40; i++) {
-          const a = (Math.PI * 2 * i) / 40 + t * 2;
-          const d = t < 0.72 ? (1 - t / 0.72) * 280 : ((t - 0.72) / 0.28) * 320;
-          ctx.fillStyle = i % 3 === 0 ? '#fff' : tierColor;
-          ctx.beginPath();
-          ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (effectId === 'bubbles') {
-        for (let i = 0; i < 16; i++) {
-          const by = h - ((t * 1.15 + i * 0.08) % 1.2) * h;
-          const bx = cx + Math.sin(i * 1.9 + t * 4) * 120;
-          ctx.strokeStyle = i % 2 ? tierColor : 'rgba(255,255,255,0.75)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(bx, by, 10 + (i % 4) * 8, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      } else if (effectId === 'flame') {
-        for (let i = 0; i < 28; i++) {
-          const a = t * 7 + (Math.PI * 2 * i) / 28;
-          const d = 50 + Math.sin(t * Math.PI) * 90;
-          ctx.fillStyle = i % 2 ? '#ff6b2b' : tierColor;
-          ctx.beginPath();
-          ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d - t * 40, 6 + (1 - t) * 5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (effectId === 'scan') {
-        const sy = h * t;
-        ctx.strokeStyle = tierColor;
-        ctx.lineWidth = 4;
-        ctx.shadowColor = tierColor;
-        ctx.shadowBlur = 24;
-        ctx.beginPath();
-        ctx.moveTo(0, sy);
-        ctx.lineTo(w, sy);
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      } else if (effectId === 'sakura') {
-        for (let i = 0; i < 32; i++) {
-          const a = (Math.PI * 2 * i) / 32 + t * 4.5;
-          const d = (1 - t * 0.7) * 240;
-          ctx.save();
-          ctx.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d);
-          ctx.rotate(a);
-          ctx.fillStyle = i % 2 ? '#ff8fab' : tierColor;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 9, 4, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
         }
       } else {
-        // Default energetic shockwave backing for DOM-prop effects (zipper/cloche/giftbox/capsule/tarot/slot/stargate/prism/heartbeat)
-        if (t > 0.55) {
-          const bt = (t - 0.55) / 0.45;
-          ctx.strokeStyle = tierColor;
-          ctx.lineWidth = Math.max(1, (1 - bt) * 14);
-          ctx.beginPath();
-          ctx.arc(cx, cy, bt * Math.max(w, h) * 0.85, 0, Math.PI * 2);
-          ctx.stroke();
-        }
+        // Energetic swirling orbital energy + prism shards
+        seeds.forEach((s, i) => {
+          const a = s.a + t * (2.5 + variant * 0.9) * (family === 'fluid' ? 1 : -1);
+          const d = (family === 'fluid' && variant === 2 ? (t < 0.7 ? 1 - t / 0.7 : (t - 0.7) * 3) : 0.35 + (1 - t) * 0.65) * s.r * Math.min(w, h) * 0.95;
+          drawParticle(ctx, {
+            x: cx + Math.cos(a) * d,
+            y: cy + Math.sin(a) * d,
+            r: s.sz * 1.15,
+            rot: a,
+            alpha: 0.92,
+            color: i % 3 === 0 ? '#fff' : i % 2 ? colorA : colorB,
+            shape: family === 'crystal' ? 'shard' : family === 'cyber' ? 'spark' : 'circle',
+            vx: Math.cos(a) * 6,
+            vy: Math.sin(a) * 6,
+          });
+        });
       }
 
-      // Update & draw dish-specific particles
-      for (let i = activeParticles.length - 1; i >= 0; i--) {
-        const p = activeParticles[i];
-        p.life += 1;
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.shape === 'ring') p.r += 2.6;
-        else { p.vx *= 0.96; p.vy *= 0.96; }
-        p.alpha = 1 - p.life / p.max;
-        drawParticle(ctx, p);
-        if (p.life >= p.max) activeParticles.splice(i, 1);
+      // Climax double shockwave ring + pillar
+      if (t > 0.56) {
+        const bt = (t - 0.56) / 0.44;
+        ctx.strokeStyle = colorA;
+        ctx.lineWidth = Math.max(1, (1 - bt) * 26 * shake);
+        ctx.beginPath(); ctx.arc(cx, cy, bt * Math.max(w, h) * 0.95, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, (1 - bt) * 10);
+        ctx.beginPath(); ctx.arc(cx, cy, bt * Math.max(w, h) * 0.68, 0, Math.PI * 2); ctx.stroke();
+
+        // Central luminous flare
+        const rad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 120 + bt * 260);
+        rad.addColorStop(0, '#ffffff');
+        rad.addColorStop(0.35, colorA);
+        rad.addColorStop(1, 'transparent');
+        ctx.fillStyle = rad;
+        ctx.globalAlpha = (1 - bt * 0.6) * 0.85;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
       }
 
-      if (t < 1) {
-        rafId = requestAnimationFrame(frame);
-      } else {
-        onDone();
-      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (t < 1) rafId = requestAnimationFrame(frame);
+      else onDone();
     }
     rafId = requestAnimationFrame(frame);
   }
 
-  function keepParticlesLoop() {
-    const canvas = document.getElementById('gachaCanvas');
+  function keepParticlesLoop(canvasId, getArr, setRaf) {
+    const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const { ctx, w, h } = resizeCanvas(canvas);
     function tick() {
-      const overlay = document.getElementById('gachaOverlay');
-      if (!overlay || overlay.hidden) return;
+      const arr = getArr();
       ctx.clearRect(0, 0, w, h);
-      for (let i = activeParticles.length - 1; i >= 0; i--) {
-        const p = activeParticles[i];
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const p = arr[i];
         p.life += 1;
         p.x += p.vx;
         p.y += p.vy;
-        if (p.shape === 'ring') p.r += 2.2;
-        else { p.vx *= 0.95; p.vy *= 0.95; }
+        if (p.shape === 'ring') p.r += 3.2;
+        else { p.vx *= 0.96; p.vy *= 0.96; p.rot = (p.rot || 0) + (p.vrot || 0); }
         p.alpha = 1 - p.life / p.max;
         drawParticle(ctx, p);
-        if (p.life >= p.max) activeParticles.splice(i, 1);
+        if (p.life >= p.max) arr.splice(i, 1);
       }
-      if (activeParticles.length > 0) rafId = requestAnimationFrame(tick);
+      ctx.globalCompositeOperation = 'source-over';
+      if (arr.length > 0) setRaf(requestAnimationFrame(tick));
     }
-    rafId = requestAnimationFrame(tick);
+    setRaf(requestAnimationFrame(tick));
   }
 
   function showResults(results) {
@@ -614,27 +705,37 @@
     const tier = RARITY_COLOR[maxStar] || RARITY_COLOR[3];
 
     if (flash) {
-      flash.style.background = tier.main;
+      flash.style.background = `radial-gradient(circle, #ffffff, ${tier.main})`;
       if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        window.gsap.fromTo(flash, { opacity: 0.72 }, { opacity: 0, duration: 0.45, ease: 'power3.out' });
+        window.gsap.fromTo(flash, { opacity: 0.92 }, { opacity: 0, duration: 0.55, ease: 'power4.out' });
       }
     }
-
-    if (sunburst) sunburst.hidden = maxStar < 5;
+    if (sunburst) sunburst.hidden = maxStar < 4;
 
     const isSingle = results.length === 1;
     wrap.className = isSingle ? 'gacha-cards-wrap is-single' : 'gacha-cards-wrap is-ten';
     wrap.innerHTML = results
-      .map(({ dish, isNew }) => {
+      .map(({ dish, isNew, beforeInfo, afterInfo, leveledUp }, idx) => {
         const st = getStars(dish);
-        const cls = dish.source_type === 'takeout' ? 'tone-takeout' : dish.source_type === 'perk' ? 'tone-perk' : 'tone-homemade';
-        const cover = window.LoveApp.dishCoverHtml(dish);
+        const lvCls = `lv-${Math.min(5, afterInfo.level)}`;
+        const badge = leveledUp
+          ? '<span class="lv-up-badge">LEVEL UP</span>'
+          : isNew
+            ? '<span class="new-badge">NEW</span>'
+            : '';
         return `
-        <button type="button" class="pull-card star-${st} ${isSingle ? 'is-hero' : ''}" data-dish-id="${esc(dish.id)}">
-          ${isNew ? '<span class="new-badge">NEW</span>' : ''}
-          <div class="pull-thumb">${cover}</div>
+        <button type="button" class="pull-card star-${st} ${lvCls} ${isSingle ? 'is-hero' : ''}" data-dish-id="${esc(dish.id)}" data-idx="${idx}">
+          ${badge}
+          <span class="pull-lv-tag">Lv.${afterInfo.level}</span>
+          <div class="pull-thumb">${window.LoveApp.dishCoverHtml(dish)}</div>
           <div class="pull-stars">${starsText(st)}</div>
           <div class="pull-name">${esc(dish.name)}</div>
+          <div class="card-xp-wrap">
+            <div class="card-xp-track">
+              <div class="card-xp-fill" data-from="${beforeInfo.ratio.toFixed(3)}" data-to="${afterInfo.ratio.toFixed(3)}" data-lvlup="${leveledUp ? '1' : '0'}"></div>
+            </div>
+            <span class="card-xp-text">${afterInfo.current}/${afterInfo.need}</span>
+          </div>
           ${isSingle ? `<div class="pull-src">${SOURCE_LABEL[dish.source_type] || '我做的菜'}</div>` : ''}
         </button>`;
       })
@@ -649,20 +750,39 @@
 
     resultBox.hidden = false;
 
-    // Trigger dish-specific particles for top dish
+    // Climax dish-specific particles (+100% impact)
     const topDish = results.reduce((best, cur) => (getStars(cur.dish) >= getStars(best.dish) ? cur : best), results[0]).dish;
-    renderDishSpecificParticles(topDish, window.innerWidth, window.innerHeight);
-    keepParticlesLoop();
+    renderDishSpecificParticles(topDish, window.innerWidth, window.innerHeight, maxStar === 5 ? 90 : maxStar === 4 ? 45 : 20);
+    keepParticlesLoop('gachaCanvas', () => activeParticles, (id) => { rafId = id; });
 
-    if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      if (maxStar === 5) {
-        window.gsap.fromTo('#gachaResult', { x: -6 }, { x: 0, duration: 0.36, ease: 'elastic.out(2.2, 0.25)' });
-      }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (window.gsap && !reduced) {
+      const amp = maxStar === 5 ? 12 : maxStar === 4 ? 8 : 5;
+      window.gsap.fromTo('#gachaResult', { x: -amp, y: amp * 0.4 }, { x: 0, y: 0, duration: 0.44, ease: 'elastic.out(2.5, 0.24)' });
       window.gsap.fromTo(
         wrap.querySelectorAll('.pull-card'),
-        { scale: 0.35, y: 36, opacity: 0 },
-        { scale: 1, y: 0, opacity: 1, duration: 0.46, stagger: isSingle ? 0 : 0.045, ease: 'back.out(1.75)' }
+        { scale: 0.25, y: 46, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: 0.48, stagger: isSingle ? 0 : 0.04, ease: 'back.out(1.9)' }
       );
+      // Smoothly animate XP progress bars!
+      wrap.querySelectorAll('.card-xp-fill').forEach((bar, i) => {
+        const from = Number(bar.dataset.from || 0);
+        const to = Number(bar.dataset.to || 0);
+        const lvlUp = bar.dataset.lvlup === '1';
+        const delay = (isSingle ? 0.28 : 0.35 + i * 0.04);
+        if (lvlUp) {
+          const tl = window.gsap.timeline({ delay });
+          tl.fromTo(bar, { scaleX: from }, { scaleX: 1, duration: 0.36, ease: 'power2.out' })
+            .set(bar, { scaleX: 0 })
+            .to(bar, { scaleX: to, duration: 0.46, ease: 'power3.out' });
+        } else {
+          window.gsap.fromTo(bar, { scaleX: from }, { scaleX: to, duration: 0.62, delay, ease: 'power3.out' });
+        }
+      });
+    } else {
+      wrap.querySelectorAll('.card-xp-fill').forEach((bar) => {
+        bar.style.transform = `scaleX(${bar.dataset.to || 0})`;
+      });
     }
 
     if (window.LGButtonGlass?.mountAll) window.LGButtonGlass.mountAll(resultBox);
@@ -674,9 +794,7 @@
       window.LoveApp?.toast(`需要 ${cost} 啵啵`, 'warning');
       return;
     }
-
-    const menu = getMenu();
-    if (!menu.length) return;
+    if (!getMenu().length) return;
 
     gState.bobo -= cost;
     lastPullCount = count;
@@ -688,12 +806,21 @@
       const dish = pickOneDish(forceFive);
       if (!dish) continue;
       if (getStars(dish) === 5) hasFive = true;
-      const isNew = !gState.collection[dish.id];
+      const beforeCount = gState.collection[dish.id]?.count || 0;
+      const afterCount = beforeCount + 1;
+      const beforeInfo = getLevelInfo(beforeCount);
+      const afterInfo = getLevelInfo(afterCount);
       gState.collection[dish.id] = {
-        count: (gState.collection[dish.id]?.count || 0) + 1,
+        count: afterCount,
         firstAt: gState.collection[dish.id]?.firstAt || new Date().toISOString(),
       };
-      results.push({ dish, isNew });
+      results.push({
+        dish,
+        isNew: beforeCount === 0,
+        beforeInfo,
+        afterInfo,
+        leveledUp: afterInfo.level > beforeInfo.level,
+      });
     }
     lastPullResults = results;
     saveState();
@@ -703,35 +830,133 @@
     const maxStar = Math.max(...results.map((r) => getStars(r.dish)));
     const tier = RARITY_COLOR[maxStar] || RARITY_COLOR[3];
     const effect = DRAW_EFFECTS[Math.floor(Math.random() * DRAW_EFFECTS.length)];
+    const colorA = hslAccent(tier.main, effect.hueShift);
+    const colorB = hslAccent(tier.alt, -effect.hueShift * 0.6);
 
     const overlay = document.getElementById('gachaOverlay');
     const resultBox = document.getElementById('gachaResult');
     const badge = document.getElementById('gachaEffectName');
     const skipBtn = document.getElementById('btnSkipGacha');
-    const canvas = document.getElementById('gachaCanvas');
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = tier.bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
 
-    overlay.style.background = `radial-gradient(circle at center, ${tier.bg}, #0a0a0e)`;
+    overlay.style.background = `radial-gradient(circle at center, ${tier.bg}, #07070b)`;
     overlay.hidden = false;
     resultBox.hidden = true;
     if (skipBtn) skipBtn.hidden = false;
     if (badge) {
       badge.textContent = effect.name;
-      badge.style.color = tier.main;
+      badge.style.color = colorA;
     }
 
     animating = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      revealTimer = setTimeout(() => showResults(results), 220);
+      revealTimer = setTimeout(() => showResults(results), 180);
       return;
     }
 
-    buildDomProp(effect.id, tier.main);
-    runCanvasEffect(effect.id, tier.main, 1280, () => showResults(results));
+    buildDomProp(effect.propType, colorA, colorB);
+    runCanvasEffect(effect, colorA, colorB, 1380, () => showResults(results));
+  }
+
+  // ===== Collection Card Level-Unlocked Showcase =====
+  function playLevelShowcaseFx(dish, lv) {
+    const overlay = document.getElementById('cardShowcaseOverlay');
+    const titleEl = document.getElementById('showcaseLevelTitle');
+    const flash = document.getElementById('showcaseFlash');
+    const host = document.getElementById('showcaseCardHost');
+    if (!overlay || !dish) return;
+
+    showcasePlayingLv = lv;
+    const clampedLv = Math.min(5, lv);
+    const titleName = SHOWCASE_TITLES[clampedLv] || SHOWCASE_TITLES[5];
+    if (titleEl) {
+      titleEl.textContent = `Lv.${lv} · ${titleName}`;
+      titleEl.style.color = clampedLv >= 5 ? '#ffd166' : clampedLv >= 3 ? '#ff8fab' : '#7ef9ff';
+    }
+
+    const st = getStars(dish);
+    const tier = RARITY_COLOR[st] || RARITY_COLOR[3];
+    const entry = gState.collection[dish.id] || { count: 1 };
+    const info = getLevelInfo(entry.count);
+
+    host.innerHTML = `
+      <div class="showcase-card star-${st} lv-${clampedLv}">
+        <span class="pull-lv-tag">Lv.${info.level}</span>
+        <div class="pull-thumb">${window.LoveApp.dishCoverHtml(dish)}</div>
+        <div class="pull-stars">${starsText(st)}</div>
+        <div class="pull-name">${esc(dish.name)}</div>
+        <div class="card-xp-wrap">
+          <div class="card-xp-track"><div class="card-xp-fill" style="transform:scaleX(${info.ratio.toFixed(3)})"></div></div>
+          <span class="card-xp-text">${info.current}/${info.need}</span>
+        </div>
+      </div>`;
+
+    document.querySelectorAll('#showcaseLevelPills .sc-lv-pill').forEach((p) => {
+      p.classList.toggle('is-active', Number(p.dataset.lv) === lv);
+    });
+
+    cancelAnimationFrame(showcaseRaf);
+    const canvas = document.getElementById('showcaseCanvas');
+    const { w, h } = resizeCanvas(canvas);
+    const particleCounts = [18, 52, 96, 145, 200, 260];
+    const shapesByLv = [
+      ['circle'],
+      ['circle', 'star'],
+      ['shard', 'star', 'spark'],
+      ['star', 'spark', 'ring'],
+      ['heart', 'star', 'shard', 'spark'],
+      ['heart', 'star', 'shard', 'spark', 'ring'],
+    ];
+    const palettesByLv = [
+      ['#7ef9ff', '#ffffff'],
+      [tier.main, '#ffffff'],
+      ['#c864ff', '#5ed3ff'],
+      ['#ffd166', '#ff8fab'],
+      ['#ff6b8b', '#ffd166'],
+      ['#ffd166', '#ff6b8b'],
+    ];
+    const pal = palettesByLv[clampedLv];
+    showcaseParticles = buildBurstParticles(w, h, pal[0], pal[1], particleCounts[clampedLv], shapesByLv[clampedLv]);
+    keepParticlesLoop('showcaseCanvas', () => showcaseParticles, (id) => { showcaseRaf = id; });
+
+    if (flash && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      flash.style.background = `radial-gradient(circle, #fff, ${pal[0]})`;
+      window.gsap.fromTo(flash, { opacity: 0.25 + clampedLv * 0.13 }, { opacity: 0, duration: 0.5, ease: 'power3.out' });
+      const shakeAmp = clampedLv * 2.4;
+      if (shakeAmp > 0) {
+        window.gsap.fromTo(host, { x: -shakeAmp, scale: 0.72 }, { x: 0, scale: 1, duration: 0.55, ease: 'elastic.out(1.6, 0.35)' });
+      } else {
+        window.gsap.fromTo(host, { scale: 0.8 }, { scale: 1, duration: 0.42, ease: 'back.out(1.8)' });
+      }
+    }
+  }
+
+  function openCardShowcase(dish) {
+    const entry = gState.collection[dish.id];
+    if (!entry) return;
+    showcaseDish = dish;
+    showcaseMaxLv = getLevelInfo(entry.count).level;
+
+    const overlay = document.getElementById('cardShowcaseOverlay');
+    const pills = document.getElementById('showcaseLevelPills');
+    const showMax = Math.max(5, showcaseMaxLv);
+    pills.innerHTML = Array.from({ length: showMax + 1 }, (_, i) => {
+      const unlocked = i <= showcaseMaxLv;
+      return `<button type="button" class="sc-lv-pill ${unlocked ? '' : 'is-locked'}" data-lv="${i}" ${unlocked ? '' : 'disabled'}>${unlocked ? `Lv.${i}` : `Lv.${i} 🔒`}</button>`;
+    }).join('');
+
+    pills.querySelectorAll('.sc-lv-pill:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => playLevelShowcaseFx(showcaseDish, Number(btn.dataset.lv)));
+    });
+
+    overlay.hidden = false;
+    playLevelShowcaseFx(dish, showcaseMaxLv);
+  }
+
+  function closeShowcase() {
+    cancelAnimationFrame(showcaseRaf);
+    showcaseParticles = [];
+    const overlay = document.getElementById('cardShowcaseOverlay');
+    if (overlay) overlay.hidden = true;
   }
 
   function closeOverlay() {
@@ -749,10 +974,10 @@
     document.getElementById('btnPullOne')?.addEventListener('click', () => startPull(1));
     document.getElementById('btnPullTen')?.addEventListener('click', () => startPull(10));
     document.getElementById('btnRefillBobo')?.addEventListener('click', () => {
-      gState.bobo += 20;
+      gState.bobo += 50;
       saveState();
       renderBobo();
-      window.LoveApp?.toast('已补充 20 啵啵', 'success');
+      window.LoveApp?.toast('已补充 50 啵啵', 'success');
     });
     document.getElementById('btnSkipGacha')?.addEventListener('click', () => {
       if (animating && lastPullResults.length) showResults(lastPullResults);
@@ -768,6 +993,16 @@
       filterStar = e.detail.value || 'all';
       renderCollection();
     });
+    document.getElementById('btnCloseShowcase')?.addEventListener('click', closeShowcase);
+    document.getElementById('btnReplayShowcase')?.addEventListener('click', () => {
+      if (showcaseDish) playLevelShowcaseFx(showcaseDish, showcasePlayingLv);
+    });
+    document.getElementById('btnShowcaseAddCart')?.addEventListener('click', () => {
+      if (showcaseDish) {
+        window.LoveApp?.addDishToCart(showcaseDish);
+        closeShowcase();
+      }
+    });
   }
 
   function onEnter() {
@@ -781,11 +1016,8 @@
     onEnter();
   }
 
-  window.LoveGacha = { onEnter, startPull, DRAW_EFFECTS };
+  window.LoveGacha = { onEnter, startPull, getLevelInfo, openCardShowcase, DRAW_EFFECTS };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
