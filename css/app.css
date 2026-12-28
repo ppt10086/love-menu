@@ -1317,8 +1317,8 @@ body.has-cart .dish-feed {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  max-height: 72svh;
+  gap: 7px;
+  max-height: 74svh;
   overflow-y: auto;
   scrollbar-width: none;
   padding: 2px;
@@ -1329,23 +1329,40 @@ body.has-cart .dish-feed {
 }
 
 .gacha-cards-wrap.is-ten .pull-card {
-  padding: 8px 8px;
-  gap: 3px;
-  border-radius: 13px;
+  padding: 6px 7px;
+  gap: 2px;
+  border-radius: 12px;
+  min-height: 98px;
+}
+
+.gacha-cards-wrap.is-ten .pull-card > * {
+  flex-shrink: 0;
 }
 
 .gacha-cards-wrap.is-ten .pull-thumb {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.gacha-cards-wrap.is-ten .pull-thumb svg {
+  width: 20px;
+  height: 20px;
 }
 
 .gacha-cards-wrap.is-ten .pull-stars {
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.1;
 }
 
 .gacha-cards-wrap.is-ten .pull-name {
-  font-size: 12px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.gacha-cards-wrap.is-ten .vibe-stamp {
+  font-size: 8.5px;
+  padding: 1px 6px;
 }
 
 .pull-card {
@@ -1964,4 +1981,125 @@ body.has-cart .dish-feed {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+/* ===== v3: 6 Distinct Per-Dish Card Faces, Vibe Stamps & 5-Star Foil Sheen ===== */
+.pull-card,
+.showcase-card,
+.col-card.is-owned {
+  position: relative;
+  overflow: hidden;
+}
+
+.pull-card.vibe-homemade,
+.showcase-card.vibe-homemade,
+.col-card.is-owned.vibe-homemade {
+  background: #fff9ef;
+  color: #2b1d08;
+  border-color: #e6a817;
+}
+
+.pull-card.vibe-takeout,
+.showcase-card.vibe-takeout,
+.col-card.is-owned.vibe-takeout {
+  background: #f7fbff;
+  color: #132238;
+  border-color: #3d92eb;
+  border-top: 4px solid #ffa502;
+}
+
+.pull-card.vibe-soup,
+.showcase-card.vibe-soup,
+.col-card.is-owned.vibe-soup {
+  background: #f2fbf7;
+  color: #10322b;
+  border-color: #55c49a;
+}
+
+.pull-card.vibe-dessert,
+.showcase-card.vibe-dessert,
+.col-card.is-owned.vibe-dessert {
+  background: #fff2f8;
+  color: #3e1435;
+  border-color: #f084c4;
+}
+
+.pull-card.vibe-night,
+.showcase-card.vibe-night,
+.col-card.is-owned.vibe-night {
+  background: #1c181a;
+  color: #fff4eb;
+  border-color: #ff6b2b;
+}
+
+.vibe-night .pull-name,
+.vibe-night .col-name,
+.vibe-night .card-xp-text {
+  color: #fff4eb !important;
+}
+
+.vibe-night .card-xp-track {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.vibe-night .col-xp-bar {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.vibe-night .pull-lv-tag {
+  background: #ff6b2b;
+  color: #1c181a;
+}
+
+.pull-card.vibe-perk,
+.showcase-card.vibe-perk,
+.col-card.is-owned.vibe-perk {
+  background: #fff0f5;
+  color: #4a0f28;
+  border: 2px solid #d94668;
+  box-shadow: 0 0 0 2px rgba(245, 184, 46, 0.45), 0 0 24px rgba(255, 107, 139, 0.48);
+}
+
+.vibe-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  line-height: 1.25;
+}
+
+.vibe-stamp--homemade { background: #fde6a7; color: #704100; }
+.vibe-stamp--takeout { background: #ffe0b2; color: #7d3c00; }
+.vibe-stamp--soup { background: #ccf2e3; color: #0f513c; }
+.vibe-stamp--dessert { background: #ffd6ee; color: #7c1c5a; }
+.vibe-stamp--night { background: #ff6b2b; color: #1c181a; }
+.vibe-stamp--perk { background: #d94668; color: #ffffff; }
+
+.is-hero .vibe-stamp,
+.showcase-card .vibe-stamp {
+  font-size: 11px;
+  padding: 3px 10px;
+}
+
+/* 5-Star Animated Metallic Gold Foil Sheen */
+.pull-card.star-5::after,
+.showcase-card.star-5::after,
+.col-card.is-owned.star-5::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 240, 175, 0.55) 50%, transparent 62%);
+  transform: translateX(-100%) rotate(12deg);
+  animation: foilSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes foilSweep {
+  0%, 20% { transform: translateX(-100%) rotate(12deg); }
+  70%, 100% { transform: translateX(100%) rotate(12deg); }
 }

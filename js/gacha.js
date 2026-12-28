@@ -110,6 +110,118 @@
     perk: '浪漫彩蛋',
   };
 
+  // 6 unmistakably different per-dish vibe profiles (visual, audio, haptic, physics)
+  const DISH_VIBES = {
+    perk: { key: 'perk', stamp: '专属特权', bg: '#381226', c1: '#ff6b8b', c2: '#ffd166', haptic: [25, 50, 35] },
+    dessert: { key: 'dessert', stamp: 'Q弹甜心', bg: '#2f1938', c1: '#ff9ff3', c2: '#ffeaa7', haptic: [15, 25, 15] },
+    night: { key: 'night', stamp: '炭火炙烤', bg: '#2b1209', c1: '#ff6b2b', c2: '#ffd166', haptic: [45, 25, 30] },
+    soup: { key: 'soup', stamp: '温润暖胃', bg: '#132926', c1: '#7bed9f', c2: '#ffe5a8', haptic: [20] },
+    takeout: { key: 'takeout', stamp: '极速送达', bg: '#152238', c1: '#ffa502', c2: '#5ed3ff', haptic: [18, 22, 18] },
+    homemade: { key: 'homemade', stamp: '现炒出锅', bg: '#30200b', c1: '#f5b82e', c2: '#ff8a5c', haptic: [30, 20] },
+  };
+
+  function getDishVibe(dish) {
+    if (!dish) return DISH_VIBES.homemade;
+    if (dish.source_type === 'perk' || dish.category === '浪漫彩蛋') return DISH_VIBES.perk;
+    if (dish.category === '奶茶甜品') return DISH_VIBES.dessert;
+    if (dish.category === '深夜夜宵') return DISH_VIBES.night;
+    if (dish.category === '暖胃汤羹') return DISH_VIBES.soup;
+    if (dish.source_type === 'takeout' || dish.category === '常点外卖') return DISH_VIBES.takeout;
+    return DISH_VIBES.homemade;
+  }
+
+  let audioCtx = null;
+  function getAudioCtx() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playTone(ctx, freq, startOffset, dur, type = 'triangle', gainPeak = 0.08, endFreq = null) {
+    const t = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gainPeak, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function playDishSfx(vibeKey, stars) {
+    const vibe = DISH_VIBES[vibeKey] || DISH_VIBES.homemade;
+    try { navigator.vibrate?.(vibe.haptic); } catch (_) {}
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      if (vibeKey === 'perk') {
+        [349.23, 440, 523.25, 659.25].forEach((f, i) => playTone(ctx, f, i * 0.07, 0.42, 'sine', 0.08));
+      } else if (vibeKey === 'dessert') {
+        playTone(ctx, 420, 0, 0.16, 'sine', 0.09, 680);
+        playTone(ctx, 520, 0.1, 0.18, 'sine', 0.09, 860);
+      } else if (vibeKey === 'night') {
+        playTone(ctx, 130, 0, 0.28, 'sawtooth', 0.09, 52);
+        // Short sizzling noise burst
+        const len = Math.floor(ctx.sampleRate * 0.22);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = 3400;
+        const g = ctx.createGain();
+        g.gain.value = 0.06;
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(ctx.destination);
+        src.start(ctx.currentTime + 0.04);
+      } else if (vibeKey === 'soup') {
+        playTone(ctx, 587.33, 0, 0.55, 'sine', 0.07);
+        playTone(ctx, 880, 0.14, 0.55, 'sine', 0.06);
+      } else if (vibeKey === 'takeout') {
+        playTone(ctx, 880, 0, 0.16, 'triangle', 0.08);
+        playTone(ctx, 660, 0.13, 0.22, 'triangle', 0.08);
+      } else {
+        [523.25, 659.25, 783.99].forEach((f, i) => playTone(ctx, f, i * 0.055, 0.34, 'triangle', 0.07));
+      }
+      if (stars === 5) {
+        [1046.5, 1318.5, 1567.98].forEach((f, i) => playTone(ctx, f, 0.16 + i * 0.06, 0.48, 'sine', 0.05));
+      }
+    } catch (_) {}
+  }
+
+  function animateCardByVibe(el, vibeKey, isHero, delay) {
+    if (!window.gsap || !el) return;
+    if (vibeKey === 'homemade') {
+      window.gsap.fromTo(el, { y: -100, rotation: -12, scale: 0.62, opacity: 0 }, { y: 0, rotation: 0, scale: 1, opacity: 1, duration: isHero ? 0.62 : 0.52, delay, ease: 'bounce.out' });
+    } else if (vibeKey === 'takeout') {
+      window.gsap.fromTo(el, { x: 160, skewX: -16, opacity: 0 }, { x: 0, skewX: 0, opacity: 1, duration: 0.42, delay, ease: 'back.out(1.8)' });
+    } else if (vibeKey === 'soup') {
+      window.gsap.fromTo(el, { y: 72, scale: 0.8, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.62, delay, ease: 'sine.out' });
+    } else if (vibeKey === 'dessert') {
+      window.gsap.fromTo(el, { scaleX: 1.42, scaleY: 0.58, opacity: 0 }, { scaleX: 1, scaleY: 1, opacity: 1, duration: 0.64, delay, ease: 'elastic.out(1.6, 0.32)' });
+    } else if (vibeKey === 'night') {
+      window.gsap.fromTo(el, { scale: 1.8, rotation: 8, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.36, delay, ease: 'expo.out' });
+    } else if (vibeKey === 'perk') {
+      window.gsap.fromTo(el, { rotationY: -180, scale: 0.55, opacity: 0 }, { rotationY: 0, scale: 1, opacity: 1, duration: 0.64, delay, ease: 'back.out(1.6)' });
+    } else {
+      window.gsap.fromTo(el, { scale: 0.35, y: 40, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.45, delay, ease: 'back.out(1.8)' });
+    }
+  }
+
   let gState = loadState();
   let filterStar = 'all';
   let lastPullResults = [];
@@ -193,7 +305,7 @@
     return `hsl(${Math.round(nh)}, ${Math.max(70, Math.round(s * 100))}%, ${Math.max(58, Math.round(l * 100))}%)`;
   }
 
-  function pickOneDish(forceFive) {
+  function pickOneDish(forceFourPlus) {
     const menu = getMenu();
     if (!menu.length) return null;
     const byStar = {
@@ -201,14 +313,13 @@
       4: menu.filter((d) => getStars(d) === 4),
       3: menu.filter((d) => getStars(d) === 3),
     };
+    const r = Math.random();
     let tier = 3;
-    if (forceFive || gState.pity >= 14) tier = 5;
-    else {
-      const r = Math.random();
-      if (r < 0.16) tier = 5;
-      else if (r < 0.52) tier = 4;
-      else tier = 3;
-    }
+    if (gState.pity >= 49) tier = 5;
+    else if (forceFourPlus) tier = r < 0.03 ? 5 : 4;
+    else if (r < 0.03) tier = 5;
+    else if (r < 0.30) tier = 4;
+    else tier = 3;
     const pool = byStar[tier]?.length ? byStar[tier] : menu;
     const dish = pool[Math.floor(Math.random() * pool.length)];
     if (getStars(dish) === 5) gState.pity = 0;
@@ -259,9 +370,10 @@
         if (entry) {
           const info = getLevelInfo(entry.count);
           const lvCls = `lv-${Math.min(5, info.level)}`;
+          const vibe = getDishVibe(d);
           const pct = Math.round(info.ratio * 100);
           return `
-          <button type="button" class="col-card is-owned star-${st} ${lvCls}" data-dish-id="${esc(d.id)}">
+          <button type="button" class="col-card is-owned star-${st} ${lvCls} vibe-${vibe.key}" data-dish-id="${esc(d.id)}">
             <span class="lv-badge">Lv.${info.level}</span>
             <span class="col-count">×${entry.count}</span>
             <div class="col-thumb">${window.LoveApp.dishCoverHtml(d)}</div>
@@ -703,9 +815,15 @@
 
     const maxStar = Math.max(...results.map((r) => getStars(r.dish)));
     const tier = RARITY_COLOR[maxStar] || RARITY_COLOR[3];
+    const topDish = results.reduce((best, cur) => (getStars(cur.dish) >= getStars(best.dish) ? cur : best), results[0]).dish;
+    const topVibe = getDishVibe(topDish);
+    const overlay = document.getElementById('gachaOverlay');
+    if (overlay) {
+      overlay.style.background = `radial-gradient(circle at center, ${topVibe.bg}, #07070b)`;
+    }
 
     if (flash) {
-      flash.style.background = `radial-gradient(circle, #ffffff, ${tier.main})`;
+      flash.style.background = `radial-gradient(circle, #ffffff, ${topVibe.c1})`;
       if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         window.gsap.fromTo(flash, { opacity: 0.92 }, { opacity: 0, duration: 0.55, ease: 'power4.out' });
       }
@@ -718,25 +836,26 @@
       .map(({ dish, isNew, beforeInfo, afterInfo, leveledUp }, idx) => {
         const st = getStars(dish);
         const lvCls = `lv-${Math.min(5, afterInfo.level)}`;
+        const vibe = getDishVibe(dish);
         const badge = leveledUp
           ? '<span class="lv-up-badge">LEVEL UP</span>'
           : isNew
             ? '<span class="new-badge">NEW</span>'
             : '';
         return `
-        <button type="button" class="pull-card star-${st} ${lvCls} ${isSingle ? 'is-hero' : ''}" data-dish-id="${esc(dish.id)}" data-idx="${idx}">
+        <button type="button" class="pull-card star-${st} ${lvCls} vibe-${vibe.key} ${isSingle ? 'is-hero' : ''}" data-dish-id="${esc(dish.id)}" data-vibe="${vibe.key}" data-idx="${idx}">
           ${badge}
           <span class="pull-lv-tag">Lv.${afterInfo.level}</span>
           <div class="pull-thumb">${window.LoveApp.dishCoverHtml(dish)}</div>
           <div class="pull-stars">${starsText(st)}</div>
           <div class="pull-name">${esc(dish.name)}</div>
+          <span class="vibe-stamp vibe-stamp--${vibe.key}">${vibe.stamp}</span>
           <div class="card-xp-wrap">
             <div class="card-xp-track">
               <div class="card-xp-fill" data-from="${beforeInfo.ratio.toFixed(3)}" data-to="${afterInfo.ratio.toFixed(3)}" data-lvlup="${leveledUp ? '1' : '0'}"></div>
             </div>
             <span class="card-xp-text">${afterInfo.current}/${afterInfo.need}</span>
           </div>
-          ${isSingle ? `<div class="pull-src">${SOURCE_LABEL[dish.source_type] || '我做的菜'}</div>` : ''}
         </button>`;
       })
       .join('');
@@ -750,8 +869,8 @@
 
     resultBox.hidden = false;
 
-    // Climax dish-specific particles (+100% impact)
-    const topDish = results.reduce((best, cur) => (getStars(cur.dish) >= getStars(best.dish) ? cur : best), results[0]).dish;
+    // Distinct sound + haptics + dish-specific climax particles
+    playDishSfx(topVibe.key, maxStar);
     renderDishSpecificParticles(topDish, window.innerWidth, window.innerHeight, maxStar === 5 ? 90 : maxStar === 4 ? 45 : 20);
     keepParticlesLoop('gachaCanvas', () => activeParticles, (id) => { rafId = id; });
 
@@ -759,17 +878,16 @@
     if (window.gsap && !reduced) {
       const amp = maxStar === 5 ? 12 : maxStar === 4 ? 8 : 5;
       window.gsap.fromTo('#gachaResult', { x: -amp, y: amp * 0.4 }, { x: 0, y: 0, duration: 0.44, ease: 'elastic.out(2.5, 0.24)' });
-      window.gsap.fromTo(
-        wrap.querySelectorAll('.pull-card'),
-        { scale: 0.25, y: 46, opacity: 0 },
-        { scale: 1, y: 0, opacity: 1, duration: 0.48, stagger: isSingle ? 0 : 0.04, ease: 'back.out(1.9)' }
-      );
+      // Animate every card with its own distinct physics signature!
+      wrap.querySelectorAll('.pull-card').forEach((card, i) => {
+        animateCardByVibe(card, card.dataset.vibe || 'homemade', isSingle, isSingle ? 0 : i * 0.05);
+      });
       // Smoothly animate XP progress bars!
       wrap.querySelectorAll('.card-xp-fill').forEach((bar, i) => {
         const from = Number(bar.dataset.from || 0);
         const to = Number(bar.dataset.to || 0);
         const lvlUp = bar.dataset.lvlup === '1';
-        const delay = (isSingle ? 0.28 : 0.35 + i * 0.04);
+        const delay = (isSingle ? 0.34 : 0.42 + i * 0.045);
         if (lvlUp) {
           const tl = window.gsap.timeline({ delay });
           tl.fromTo(bar, { scaleX: from }, { scaleX: 1, duration: 0.36, ease: 'power2.out' })
@@ -800,12 +918,12 @@
     lastPullCount = count;
 
     const results = [];
-    let hasFive = false;
+    let hasFourPlus = false;
     for (let i = 0; i < count; i++) {
-      const forceFive = count === 10 && i === count - 1 && !hasFive;
-      const dish = pickOneDish(forceFive);
+      const forceFourPlus = count === 10 && i === count - 1 && !hasFourPlus;
+      const dish = pickOneDish(forceFourPlus);
       if (!dish) continue;
-      if (getStars(dish) === 5) hasFive = true;
+      if (getStars(dish) >= 4) hasFourPlus = true;
       const beforeCount = gState.collection[dish.id]?.count || 0;
       const afterCount = beforeCount + 1;
       const beforeInfo = getLevelInfo(beforeCount);
@@ -874,16 +992,18 @@
     }
 
     const st = getStars(dish);
-    const tier = RARITY_COLOR[st] || RARITY_COLOR[3];
+    const vibe = getDishVibe(dish);
     const entry = gState.collection[dish.id] || { count: 1 };
     const info = getLevelInfo(entry.count);
 
+    overlay.style.background = `radial-gradient(circle at center, ${vibe.bg}, #07070b)`;
     host.innerHTML = `
-      <div class="showcase-card star-${st} lv-${clampedLv}">
+      <div class="showcase-card star-${st} lv-${clampedLv} vibe-${vibe.key}">
         <span class="pull-lv-tag">Lv.${info.level}</span>
         <div class="pull-thumb">${window.LoveApp.dishCoverHtml(dish)}</div>
         <div class="pull-stars">${starsText(st)}</div>
         <div class="pull-name">${esc(dish.name)}</div>
+        <span class="vibe-stamp vibe-stamp--${vibe.key}">${vibe.stamp}</span>
         <div class="card-xp-wrap">
           <div class="card-xp-track"><div class="card-xp-fill" style="transform:scaleX(${info.ratio.toFixed(3)})"></div></div>
           <span class="card-xp-text">${info.current}/${info.need}</span>
@@ -906,27 +1026,15 @@
       ['heart', 'star', 'shard', 'spark'],
       ['heart', 'star', 'shard', 'spark', 'ring'],
     ];
-    const palettesByLv = [
-      ['#7ef9ff', '#ffffff'],
-      [tier.main, '#ffffff'],
-      ['#c864ff', '#5ed3ff'],
-      ['#ffd166', '#ff8fab'],
-      ['#ff6b8b', '#ffd166'],
-      ['#ffd166', '#ff6b8b'],
-    ];
-    const pal = palettesByLv[clampedLv];
-    showcaseParticles = buildBurstParticles(w, h, pal[0], pal[1], particleCounts[clampedLv], shapesByLv[clampedLv]);
+    const vibeShapes = vibe.key === 'perk' ? ['heart', ...shapesByLv[clampedLv]] : shapesByLv[clampedLv];
+    showcaseParticles = buildBurstParticles(w, h, vibe.c1, vibe.c2, particleCounts[clampedLv], vibeShapes);
     keepParticlesLoop('showcaseCanvas', () => showcaseParticles, (id) => { showcaseRaf = id; });
+    playDishSfx(vibe.key, st);
 
     if (flash && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      flash.style.background = `radial-gradient(circle, #fff, ${pal[0]})`;
+      flash.style.background = `radial-gradient(circle, #fff, ${vibe.c1})`;
       window.gsap.fromTo(flash, { opacity: 0.25 + clampedLv * 0.13 }, { opacity: 0, duration: 0.5, ease: 'power3.out' });
-      const shakeAmp = clampedLv * 2.4;
-      if (shakeAmp > 0) {
-        window.gsap.fromTo(host, { x: -shakeAmp, scale: 0.72 }, { x: 0, scale: 1, duration: 0.55, ease: 'elastic.out(1.6, 0.35)' });
-      } else {
-        window.gsap.fromTo(host, { scale: 0.8 }, { scale: 1, duration: 0.42, ease: 'back.out(1.8)' });
-      }
+      animateCardByVibe(host.querySelector('.showcase-card'), vibe.key, true, 0);
     }
   }
 
@@ -1016,7 +1124,7 @@
     onEnter();
   }
 
-  window.LoveGacha = { onEnter, startPull, getLevelInfo, openCardShowcase, DRAW_EFFECTS };
+  window.LoveGacha = { onEnter, startPull, getLevelInfo, getDishVibe, openCardShowcase, DRAW_EFFECTS };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
