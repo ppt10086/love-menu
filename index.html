@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#e8e8ed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>专属私房小馆 · 扫码点餐</title>
+  <title>点餐</title>
 
-  <!-- 1. LGCrystal Core Engine (must load first) -->
+  <!-- 1. LGCrystal Core Engine -->
   <script src="./assets/lg/lg-crystal-core.js"></script>
   <!-- 2. LGCrystal Components -->
   <script src="./assets/lg/lg-navbar-glass.js"></script>
+  <script src="./assets/lg/lg-sidebar-glass.js"></script>
   <script src="./assets/lg/lg-tabbar-glass.js"></script>
   <script src="./assets/lg/lg-auto-shell.js"></script>
-  <script src="./assets/lg/lg-search-glass.js"></script>
   <script src="./assets/lg/lg-button-glass.js"></script>
   <script src="./assets/lg/lg-input-glass.js"></script>
   <script src="./assets/lg/lg-sheet-glass.js"></script>
@@ -21,55 +21,46 @@
   <script src="./assets/lg/lg-toast-glass.js"></script>
   <script src="./assets/lg/lg-popover-glass.js"></script>
   <script src="./assets/lg/lg-checkbox-glass.js"></script>
-  <script src="./assets/lg/lg-accordion-glass.js"></script>
   <script src="./assets/lg/lg-rating-glass.js"></script>
   <script src="./assets/lg/lg-picker-glass.js"></script>
 
-  <!-- App Styles -->
   <link rel="stylesheet" href="./css/app.css" />
 </head>
 <body data-theme="light">
+  <!-- Liquid-Glass Category Sidebar -->
+  <aside id="catSidebar" data-lg-sidebar aria-label="分类">
+    <div class="sb-title">分类</div>
+    <button type="button" data-sb-item data-active="true" value="全部">全部</button>
+    <button type="button" data-sb-item value="招牌必点">招牌必点</button>
+    <button type="button" data-sb-item value="我做的菜">我做的菜</button>
+    <button type="button" data-sb-item value="暖胃汤羹">暖胃汤羹</button>
+    <button type="button" data-sb-item value="常点外卖">常点外卖</button>
+    <button type="button" data-sb-item value="奶茶甜品">奶茶甜品</button>
+    <button type="button" data-sb-item value="深夜夜宵">深夜夜宵</button>
+    <button type="button" data-sb-item value="浪漫彩蛋">浪漫彩蛋</button>
+  </aside>
+
   <div class="app-stage">
     <div class="phone-frame" id="appRoot">
-      <!-- Top Floating Liquid-Glass Navbar -->
+      <!-- Top Floating Liquid-Glass Navbar: Sidebar button + Search bar only -->
       <header class="app-navbar" data-lg-navbar>
-        <div class="nav-brand">
-          <h1 class="nav-title" id="navStoreName">专属私房小馆</h1>
-          <div class="nav-meta">
-            <span data-lg-badge data-tone="accent" data-dot="true" id="navTableBadge">01 号桌 · 免单</span>
-          </div>
-        </div>
-        <div class="nav-actions">
-          <div id="menuSearch" data-lg-search data-placeholder="搜菜名..." data-expanded-width="176"></div>
-        </div>
+        <button type="button" class="sb-trigger" id="btnOpenSidebar" data-lg-button data-shape="orb" aria-label="分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+        <div class="nav-search" id="menuSearchInput" data-lg-input data-placeholder="搜索菜品"></div>
       </header>
 
-      <!-- Tab 1: Menu (Scan-to-Order) -->
+      <!-- Tab 1: Menu -->
       <main class="tab-view is-active" id="view-menu" data-view="menu">
-        <div class="menu-subbar">
-          <div class="capsule capsule--sm filter-capsule" id="sourceFilter" data-lg-shell>
-            <button type="button" value="all" data-active="true">全部</button>
-            <button type="button" value="homemade">我下厨</button>
-            <button type="button" value="takeout">常点外卖</button>
-          </div>
-          <button type="button" class="mini-add-btn" id="btnQuickAddDish" aria-label="新增菜品">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            <span>加菜位</span>
-          </button>
-        </div>
-
-        <div class="menu-split">
-          <aside class="cat-rail" id="catRail" aria-label="菜品分类"></aside>
-          <section class="dish-feed" id="dishFeed" aria-label="菜品列表"></section>
-        </div>
+        <section class="dish-feed" id="dishFeed" aria-label="菜品列表"></section>
       </main>
 
       <!-- Tab 2: Orders -->
       <main class="tab-view" id="view-orders" data-view="orders">
         <div class="page-pad">
           <div class="page-head">
-            <h2 class="page-title">点餐记录</h2>
-            <span data-lg-badge data-tone="neutral" id="orderCountBadge">0 单</span>
+            <h1 class="page-title">订单</h1>
+            <span data-lg-badge data-tone="neutral" id="orderCountBadge">0</span>
           </div>
           <div id="ordersList" class="stack-list"></div>
         </div>
@@ -79,120 +70,86 @@
       <main class="tab-view" id="view-wishes" data-view="wishes">
         <div class="page-pad">
           <div class="page-head">
-            <h2 class="page-title">想吃心愿单</h2>
-            <span data-lg-badge data-tone="accent" id="wishCountBadge">0 条</span>
+            <h1 class="page-title">心愿单</h1>
+            <span data-lg-badge data-tone="accent" id="wishCountBadge">0</span>
           </div>
 
           <section class="surface-card wish-form">
-            <div data-lg-input id="wishNameInput" data-placeholder="想吃的菜名或外卖店名..."></div>
+            <div data-lg-input id="wishNameInput" data-placeholder="想吃什么"></div>
             <div class="wish-form-row">
               <div class="capsule capsule--sm" id="wishTypeShell" data-lg-shell>
-                <button type="button" value="homemade" data-active="true">想让我做</button>
+                <button type="button" value="homemade" data-active="true">做给我吃</button>
                 <button type="button" value="takeout">点外卖</button>
               </div>
-              <button type="button" data-lg-button data-tone="tinted" id="btnAddWish">记下来</button>
+              <button type="button" data-lg-button data-tone="tinted" id="btnAddWish">添加</button>
             </div>
-            <div data-lg-input id="wishNoteInput" data-placeholder="口味备注、哪家店或想什么时候吃（选填）"></div>
           </section>
 
           <div id="wishesList" class="stack-list"></div>
         </div>
       </main>
 
-      <!-- Tab 4: Settings -->
+      <!-- Tab 4: Foolproof Settings -->
       <main class="tab-view" id="view-settings" data-view="settings">
         <div class="page-pad">
           <div class="page-head">
-            <h2 class="page-title">设置与管理</h2>
-            <span data-lg-badge data-tone="neutral" id="cloudStatusBadge">本地模式</span>
+            <h1 class="page-title">设置</h1>
           </div>
 
-          <div id="settingsAccordion" data-lg-accordion data-single="false">
-            <!-- 1. Theme -->
-            <section data-acc-item data-open="true">
-              <button type="button" data-acc-trigger>外观与主题</button>
-              <div data-acc-body>
-                <div class="setting-row">
-                  <span>深浅外观</span>
-                  <div class="capsule capsule--sm" id="themeCapsule" data-lg-shell>
-                    <button type="button" value="light" data-active="true">浅色</button>
-                    <button type="button" value="dark">深色</button>
-                  </div>
-                </div>
+          <!-- 1. Theme -->
+          <section class="surface-card">
+            <div class="setting-row">
+              <span class="card-title">外观</span>
+              <div class="capsule capsule--sm" id="themeCapsule" data-lg-shell>
+                <button type="button" value="light" data-active="true">浅色</button>
+                <button type="button" value="dark">深色</button>
               </div>
-            </section>
+            </div>
+          </section>
 
-            <!-- 2. Store Info -->
-            <section data-acc-item data-open="false">
-              <button type="button" data-acc-trigger>小馆信息</button>
-              <div data-acc-body>
-                <div class="form-stack">
-                  <label class="field-label">小馆名称</label>
-                  <div id="cfgStoreName" data-lg-input data-placeholder="专属私房小馆"></div>
-                  <label class="field-label">桌号标签</label>
-                  <div id="cfgTableLabel" data-lg-input data-placeholder="01 号桌"></div>
-                  <label class="field-label">点餐欢迎语</label>
-                  <div id="cfgWelcomeNote" data-lg-input data-placeholder="全场终身免单，想吃什么直接点"></div>
-                  <button type="button" data-lg-button data-tone="tinted" id="btnSaveStoreCfg">保存小馆信息</button>
-                </div>
-              </div>
-            </section>
+          <!-- 2. Quick Add Dish -->
+          <section class="surface-card form-stack">
+            <div class="card-title">加一道菜</div>
+            <div id="quickDishName" data-lg-input data-placeholder="菜名"></div>
+            <div class="capsule capsule--sm" id="quickDishSource" data-lg-shell>
+              <button type="button" value="homemade" data-active="true">我做的菜</button>
+              <button type="button" value="takeout">常点外卖</button>
+              <button type="button" value="perk">浪漫彩蛋</button>
+            </div>
+            <div class="btn-row">
+              <label class="upload-btn" id="quickPhotoLabel">
+                <span id="quickPhotoText">选照片</span>
+                <input type="file" id="quickDishFile" accept="image/*" hidden />
+              </label>
+              <button type="button" data-lg-button data-tone="tinted" id="btnQuickSaveDish" class="flex-1">添加</button>
+            </div>
+          </section>
 
-            <!-- 3. Menu Manager -->
-            <section data-acc-item data-open="false">
-              <button type="button" data-acc-trigger>菜单管理（预留菜位）</button>
-              <div data-acc-body>
-                <div class="form-stack">
-                  <div class="btn-row">
-                    <button type="button" data-lg-button data-tone="tinted" id="btnManageAddDish">新增菜品</button>
-                    <button type="button" data-lg-button id="btnResetMenu">恢复默认菜单</button>
-                  </div>
-                  <div id="manageDishList" class="manage-list"></div>
-                </div>
-              </div>
-            </section>
-
-            <!-- 4. Supabase Cloud Storage -->
-            <section data-acc-item data-open="false">
-              <button type="button" data-acc-trigger>Supabase 云端存储</button>
-              <div data-acc-body>
-                <div class="form-stack">
-                  <label class="field-label">Project URL</label>
-                  <div id="sbUrlInput" data-lg-input data-placeholder="https://xxxx.supabase.co"></div>
-                  <label class="field-label">Anon Public Key</label>
-                  <div id="sbKeyInput" data-lg-input data-placeholder="eyJhbGciOi..."></div>
-                  <label class="field-label">房间暗号（区分专属空间）</label>
-                  <div id="sbRoomInput" data-lg-input data-placeholder="love-01"></div>
-                  <div class="btn-grid">
-                    <button type="button" data-lg-button data-tone="tinted" id="btnSbSaveTest">保存并测试</button>
-                    <button type="button" data-lg-button id="btnSbCopySql">复制建表 SQL</button>
-                    <button type="button" data-lg-button id="btnSbPush">推送到云端</button>
-                    <button type="button" data-lg-button id="btnSbPull">从云端拉取</button>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
+          <!-- 3. Manage Menu -->
+          <section class="surface-card form-stack">
+            <div class="setting-row">
+              <span class="card-title">菜单管理</span>
+              <button type="button" class="text-btn" id="btnResetMenu">恢复默认</button>
+            </div>
+            <div id="manageDishList" class="manage-list"></div>
+          </section>
         </div>
       </main>
 
-      <!-- Floating Cart Bar (visible on Menu tab when cart has items) -->
+      <!-- Floating Cart Bar -->
       <div class="cart-bar" id="cartBar" hidden>
-        <button type="button" class="cart-bar-main" id="btnOpenCart" aria-label="查看餐篮">
+        <button type="button" class="cart-bar-main" id="btnOpenCart" aria-label="餐篮">
           <span class="cart-icon-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
             <span class="cart-count" id="cartCountBadge">0</span>
           </span>
-          <span class="cart-summary">
-            <strong id="cartTotalText">共 0 道</strong>
-            <span class="cart-free-tag">本单免单 · 爱意结算</span>
-          </span>
+          <strong class="cart-total-text" id="cartTotalText">共 0 道</strong>
         </button>
         <button type="button" data-lg-button data-tone="tinted" id="btnGoCheckout">去下单</button>
       </div>
 
       <!-- Bottom Floating Liquid-Glass Tabbar -->
-      <nav class="app-tabbar" id="mainTabbar" data-lg-tabbar aria-label="底部主菜单">
+      <nav class="app-tabbar" id="mainTabbar" data-lg-tabbar aria-label="导航">
         <button type="button" value="menu" data-active="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16"/><path d="M5 11a7 7 0 0 1 14 0"/><path d="M3 15h18"/><path d="M5 19h14"/></svg>
           <span>点餐</span>
@@ -219,17 +176,13 @@
       <div class="spec-preview" id="specPreview"></div>
       <div class="spec-info">
         <h3 class="sheet-title" id="specTitle">选择规格</h3>
-        <div class="spec-sub" id="specDesc"></div>
         <div class="spec-price" id="specPrice">免单</div>
       </div>
     </div>
     <div id="specGroups" class="spec-groups"></div>
     <div class="sheet-row">
-      <span class="field-label">数量</span>
+      <span class="row-label">数量</span>
       <div id="specStepper" data-lg-stepper data-min="1" data-max="20" data-step="1" data-value="1"></div>
-    </div>
-    <div class="form-stack">
-      <div id="specNoteInput" data-lg-input data-placeholder="小备注（例如多放汤、少冰、不放葱）"></div>
     </div>
     <div class="sheet-footer">
       <button type="button" data-lg-button data-tone="tinted" id="btnConfirmSpec">加入餐篮</button>
@@ -239,43 +192,38 @@
   <!-- Sheet 2: Cart & Checkout -->
   <div id="cartSheet" data-lg-sheet>
     <div class="sheet-title-row">
-      <h3 class="sheet-title">已选餐篮</h3>
+      <h3 class="sheet-title">餐篮</h3>
       <button type="button" class="text-btn danger" id="btnClearCart">清空</button>
     </div>
     <div id="cartItemsList" class="cart-items-list"></div>
 
     <div class="picker-block">
-      <span class="field-label">预约开吃时间</span>
+      <span class="row-label">时间</span>
       <div id="mealTimePicker" data-lg-picker data-items="立刻开做,30分钟后,今晚19:00,明天中午,周末大餐" data-value="0"></div>
     </div>
 
-    <div class="form-stack">
-      <div id="orderNoteInput" data-lg-input data-placeholder="给专属大厨留一句话..."></div>
-    </div>
-
     <div class="checkout-line">
-      <span>结算方式</span>
-      <strong>终身免单卡 · ¥0.00</strong>
+      <span>合计</span>
+      <strong>¥0.00</strong>
     </div>
 
     <div class="sheet-footer">
-      <button type="button" data-lg-button data-tone="tinted" id="btnSubmitOrder">确认下单（免支付）</button>
+      <button type="button" data-lg-button data-tone="tinted" id="btnSubmitOrder">确认下单</button>
     </div>
   </div>
 
-  <!-- Sheet 3: Romantic Receipt Ticket -->
+  <!-- Sheet 3: Receipt -->
   <div id="receiptSheet" data-lg-sheet>
     <div class="receipt-card" id="receiptCard">
       <div class="receipt-head">
-        <span data-lg-badge data-tone="success" data-dot="true">已下单 · 免支付</span>
-        <h3 class="receipt-title" id="rcStoreName">专属私房小馆</h3>
-        <div class="receipt-meta" id="rcMeta">#LOVE-001 · 立刻开做</div>
+        <span data-lg-badge data-tone="success" data-dot="true">已下单</span>
+        <h3 class="receipt-title" id="rcOrderNo">#LOVE-001</h3>
+        <div class="receipt-time" id="rcTime">立刻开做</div>
       </div>
       <div class="receipt-items" id="rcItems"></div>
-      <div class="receipt-note" id="rcNote" hidden></div>
       <div class="receipt-total">
-        <span>应付总额</span>
-        <strong>¥0.00 · 爱意全额抵扣</strong>
+        <span>应付</span>
+        <strong>¥0.00</strong>
       </div>
     </div>
     <div class="sheet-footer sheet-footer--row">
@@ -284,77 +232,16 @@
     </div>
   </div>
 
-  <!-- Sheet 4: Add / Edit Dish -->
-  <div id="dishEditorSheet" data-lg-sheet>
-    <div class="sheet-title-row">
-      <h3 class="sheet-title" id="dishEditorTitle">新增预留菜位</h3>
-      <span data-lg-badge data-tone="neutral" id="dishPhotoModeBadge">本地图片</span>
-    </div>
-    <div class="form-stack dish-editor-form">
-      <label class="field-label">菜品名称</label>
-      <div id="editDishName" data-lg-input data-placeholder="例如：糖醋里脊 / 烤冷面"></div>
-
-      <div class="two-col">
-        <div>
-          <label class="field-label">分类</label>
-          <select id="editDishCategory" class="native-select"></select>
-        </div>
-        <div>
-          <label class="field-label">爱意结算</label>
-          <div id="editDishPrice" data-lg-input data-placeholder="抱抱 ×1"></div>
-        </div>
-      </div>
-
-      <label class="field-label">来源类型</label>
-      <div class="capsule capsule--sm" id="editDishSource" data-lg-shell>
-        <button type="button" value="homemade" data-active="true">我下厨</button>
-        <button type="button" value="takeout">常点外卖</button>
-        <button type="button" value="perk">浪漫彩蛋</button>
-      </div>
-
-      <label class="field-label">一句话介绍</label>
-      <div id="editDishDesc" data-lg-input data-placeholder="口味特点或常点店名备注"></div>
-
-      <label class="field-label">规格组（每行格式：组名:选项1,选项2）</label>
-      <textarea id="editDishSpecs" class="native-textarea" rows="2" placeholder="辣度:不辣,微辣,中辣&#10;忌口:正常,免葱,免香菜"></textarea>
-
-      <label class="field-label">菜品照片（链接或本地上传）</label>
-      <div class="photo-row">
-        <div id="editDishImgUrl" data-lg-input data-placeholder="粘贴图片 URL（选填）"></div>
-        <label class="upload-btn">
-          <span>上传</span>
-          <input type="file" id="editDishFile" accept="image/*" hidden />
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>当前可点</span>
-        <label data-lg-switch id="editDishAvailableWrap">
-          <input type="checkbox" id="editDishAvailable" checked />
-        </label>
-      </div>
-    </div>
-
-    <div class="sheet-footer sheet-footer--row">
-      <button type="button" data-lg-button data-tone="destructive" id="btnDeleteDish" hidden>删除</button>
-      <button type="button" data-lg-button data-tone="tinted" id="btnSaveDish">保存菜品</button>
-    </div>
-  </div>
-
-  <!-- Confirm Clear Cart Dialog -->
+  <!-- Confirm Dialog -->
   <div id="confirmDialog" data-lg-dialog>
-    <h3 id="confirmDlgTitle">清空餐篮？</h3>
-    <p id="confirmDlgDesc">清空后需要重新点选菜品。</p>
+    <h3 id="confirmDlgTitle">确认操作</h3>
     <div class="dlg-actions">
       <button type="button" data-lg-button id="btnConfirmCancel">取消</button>
       <button type="button" data-lg-button data-tone="destructive" id="btnConfirmOk">确认</button>
     </div>
   </div>
 
-  <!-- GSAP 3 (optional progressive enhancement with graceful fallback) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
-
-  <!-- App Modules -->
   <script src="./js/config.js"></script>
   <script src="./js/supabase-client.js"></script>
   <script src="./js/menu-data.js"></script>
