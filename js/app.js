@@ -124,6 +124,26 @@
     return state.cart.reduce((sum, entry) => sum + entry.qty, 0);
   }
 
+  function updateDishQtyBadges() {
+    document.querySelectorAll('#dishFeed .dish-card[data-dish-id]').forEach((card) => {
+      const id = card.dataset.dishId;
+      const cta = card.querySelector('.dish-cta');
+      if (!cta) return;
+      const qty = getDishCartQty(id);
+      let pill = cta.querySelector('.qty-pill');
+      if (qty > 0) {
+        if (!pill) {
+          pill = document.createElement('span');
+          pill.className = 'qty-pill';
+          cta.prepend(pill);
+        }
+        pill.textContent = String(qty);
+      } else if (pill) {
+        pill.remove();
+      }
+    });
+  }
+
   function renderMenu() {
     const feed = document.getElementById('dishFeed');
     if (!feed) return;
@@ -222,30 +242,7 @@
     document.body.classList.toggle('has-cart', shouldShow);
     countEl.textContent = String(total);
     textEl.textContent = `共 ${total} 道`;
-
-    if (shouldShow && !state.cartWasVisible) {
-      bar.hidden = false;
-      if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        window.gsap.fromTo(bar, { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.28, ease: 'power2.out' });
-      }
-    } else if (!shouldShow && state.cartWasVisible) {
-      if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        window.gsap.to(bar, {
-          y: 16,
-          autoAlpha: 0,
-          duration: 0.18,
-          ease: 'power2.in',
-          onComplete: () => {
-            bar.hidden = true;
-            window.gsap.set(bar, { clearProps: 'transform,opacity,visibility' });
-          },
-        });
-      } else {
-        bar.hidden = true;
-      }
-    } else {
-      bar.hidden = !shouldShow;
-    }
+    bar.hidden = !shouldShow;
     state.cartWasVisible = shouldShow;
   }
 
@@ -267,7 +264,7 @@
       });
     }
     saveJson(KEYS.cart, state.cart);
-    renderMenu();
+    updateDishQtyBadges();
     renderCartBar();
     toast('已加入餐篮', 'success');
   }
@@ -355,7 +352,7 @@
           item.qty += Number(btn.dataset.step);
           if (item.qty <= 0) state.cart.splice(idx, 1);
           saveJson(KEYS.cart, state.cart);
-          renderMenu();
+          updateDishQtyBadges();
           renderCartBar();
           renderCartSheet();
           if (!state.cart.length) window.LGSheet?.close(document.getElementById('cartSheet'));
@@ -431,7 +428,7 @@
     saveJson(KEYS.orders, state.orders);
     saveJson(KEYS.cart, state.cart);
 
-    renderMenu();
+    updateDishQtyBadges();
     renderCartBar();
     renderOrders();
     window.LGSheet?.close(document.getElementById('cartSheet'));
@@ -737,19 +734,11 @@
   function switchTab(nextTab) {
     state.tab = nextTab;
     document.querySelectorAll('.tab-view').forEach((v) => {
-      const active = v.dataset.view === nextTab;
-      v.classList.toggle('is-active', active);
-      if (active && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        window.gsap.fromTo(v, { y: 8, opacity: 0.8 }, { y: 0, opacity: 1, duration: 0.22, ease: 'power2.out' });
-      }
+      v.classList.toggle('is-active', v.dataset.view === nextTab);
     });
     renderCartBar();
     if (nextTab === 'settings') {
       renderManageDishList();
-      requestAnimationFrame(() => {
-        window.dispatchEvent(new Event('resize'));
-        window.LGCrystal?.refreshAll?.();
-      });
     } else if (nextTab === 'orders') {
       renderOrders();
     } else if (nextTab === 'wishes') {
@@ -840,7 +829,7 @@
       openConfirm('清空餐篮？', () => {
         state.cart = [];
         saveJson(KEYS.cart, state.cart);
-        renderMenu();
+        updateDishQtyBadges();
         renderCartBar();
         window.LGSheet?.close(document.getElementById('cartSheet'));
         toast('已清空', 'info');

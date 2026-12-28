@@ -69,6 +69,11 @@ body[data-theme="dark"] {
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -97,7 +102,7 @@ button {
 
 /* Mobile-first stage */
 .app-stage {
-  min-height: 100dvh;
+  min-height: 100svh;
   display: flex;
   justify-content: center;
   background: var(--bg);
@@ -107,7 +112,7 @@ button {
   position: relative;
   width: 100%;
   max-width: 430px;
-  min-height: 100dvh;
+  min-height: 100svh;
   background: var(--bg);
   display: flex;
   flex-direction: column;
@@ -119,16 +124,22 @@ button {
   }
 }
 
-/* Navbar: ONLY sidebar orb + search bar */
-.app-navbar {
-  position: sticky;
-  top: 0;
+/* Navbar: ONLY sidebar orb + search bar (high specificity to override lg-navbar-glass.js) */
+.phone-frame > .app-navbar[data-lg-navbar] {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: calc(100% - 28px);
+  max-width: 402px;
   z-index: 40;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: calc(10px + var(--safe-top)) 14px 10px;
-  min-height: 64px;
+  padding: 8px 10px;
+  min-height: 60px;
+  transform: translate3d(0, 0, 0);
 }
 
 .sb-trigger {
@@ -161,6 +172,7 @@ button {
   display: none;
   flex: 1;
   min-height: 0;
+  padding-top: calc(78px + var(--safe-top));
 }
 
 .tab-view.is-active {
@@ -173,6 +185,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  overflow-anchor: none;
 }
 
 body.has-cart .dish-feed {
@@ -686,8 +699,10 @@ body.has-cart .dish-feed {
 /* Floating Cart Bar */
 .cart-bar {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  transform: translate3d(0, 0, 0);
   bottom: calc(84px + var(--safe-bottom));
   z-index: 45;
   width: calc(100% - 28px);
@@ -762,8 +777,10 @@ body.has-cart .dish-feed {
 /* Bottom Tabbar positioning */
 .phone-frame > .app-tabbar[data-lg-tabbar] {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  transform: translate3d(0, 0, 0);
   bottom: calc(12px + var(--safe-bottom));
   z-index: 50;
   display: flex;
