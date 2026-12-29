@@ -1,6 +1,30 @@
 // Zero-dependency Supabase PostgREST + Storage client with graceful local fallback.
 (function () {
   const CLOUD_CFG_KEY = 'love_menu_supabase_cfg_v1';
+  const DEVICE_ID_KEY = 'love_menu_device_id_v1';
+
+  function getDeviceId() {
+    try {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    } catch (_) {
+      return `dev-${Date.now().toString(36)}`;
+    }
+  }
+
+  function getDeviceLabel() {
+    const ua = String((navigator && navigator.userAgent) || '');
+    if (/iPhone/i.test(ua)) return 'iPhone';
+    if (/iPad/i.test(ua)) return 'iPad';
+    if (/Android/i.test(ua)) return 'Android';
+    if (/Mac/i.test(ua)) return 'Mac';
+    if (/Win/i.test(ua)) return 'Windows';
+    return 'Device';
+  }
 
   function normalizeUrl(url) {
     return String(url || '').trim().replace(/\/+$/, '');
@@ -93,8 +117,8 @@
     };
   }
 
-  function toDbMenuItem(item, roomCode, sortOrder) {
-    return {
+  function toDbMenuItem(item, roomCode, sortOrder, includeStars = true) {
+    const row = {
       id: item.id,
       room_code: roomCode,
       name: item.name,
@@ -107,10 +131,14 @@
       is_available: item.is_available !== false,
       sort_order: typeof sortOrder === 'number' ? sortOrder : item.sort_order || 0,
     };
+    if (includeStars && typeof item.stars === 'number') {
+      row.stars = item.stars;
+    }
+    return row;
   }
 
   function fromDbMenuItem(row) {
-    return {
+    const item = {
       id: row.id,
       name: row.name,
       category: row.category,
@@ -122,6 +150,10 @@
       is_available: row.is_available !== false,
       sort_order: row.sort_order || 0,
     };
+    if (typeof row.stars === 'number') {
+      item.stars = row.stars;
+    }
+    return item;
   }
 
   function toDbOrder(order, roomCode) {
@@ -197,35 +229,121 @@
 
   async function upsertMenuItem(item, sortOrder) {
     const cfg = getConfig();
-    return request(
-      '/rest/v1/menu_items?on_conflict=id',
-      {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify(toDbMenuItem(item, cfg.roomCode, sortOrder)),
-      },
-      cfg
-    );
+    try {
+      return await request(
+        '/rest/v1/menu_items?on_conflict=id',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify(toDbMenuItem(item, cfg.roomCode, sortOrder, true)),
+        },
+        cfg
+      );
+    } catch (err) {
+      if (err && /stars/i.test(String(err.message || ''))) {
+        return request(
+          '/rest/v1/menu_items?on_conflict=id',
+          {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify(toDbMenuItem(item, cfg.roomCode, sortOrder, false)),
+          },
+          cfg
+        );
+      }
+      throw err;
+    }
   }
 
   async function syncMenuItems(items) {
     const cfg = getConfig();
-    const payload = items.map((item, idx) => toDbMenuItem(item, cfg.roomCode, idx));
-    return request(
-      '/rest/v1/menu_items?on_conflict=id',
-      {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates' },
-        body: JSON.stringify(payload),
-      },
-      cfg
-    );
+    try {
+      const payload = items.map((item, idx) => toDbMenuItem(item, cfg.roomCode, idx, true));
+      return await request(
+        '/rest/v1/menu_items?on_conflict=id',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates' },
+          body: JSON.stringify(payload),
+        },
+        cfg
+      );
+    } catch (err) {
+      if (err && /stars/i.test(String(err.message || ''))) {
+        const payload = items.map((item, idx) => toDbMenuItem(item, cfg.roomCode, idx, false));
+        return request(
+          '/rest/v1/menu_items?on_conflict=id',
+          {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify(payload),
+          },
+          cfg
+        );
+      }
+      throw err;
+    }
   }
 
   async function deleteMenuItem(id) {
     const cfg = getConfig();
     const q = encodeURIComponent(id);
     return request(`/rest/v1/menu_items?id=eq.${q}&room_code=eq.${encodeURIComponent(cfg.roomCode)}`, { method: 'DELETE' }, cfg);
+  }
+
+  async function deleteOrder(id) {
+    const cfg = getConfig();
+    const q = encodeURIComponent(id);
+    return request(`/rest/v1/orders?id=eq.${q}&room_code=eq.${encodeURIComponent(cfg.roomCode)}`, { method: 'DELETE' }, cfg);
+  }
+
+  async function deleteWish(id) {
+    const cfg = getConfig();
+    const q = encodeURIComponent(id);
+    return request(`/rest/v1/wishes?id=eq.${q}&room_code=eq.${encodeURIComponent(cfg.roomCode)}`, { method: 'DELETE' }, cfg);
+  }
+
+  async function getDeviceRole(deviceId) {
+    const cfg = getConfig();
+    if (!isConfigured(cfg)) return null;
+    try {
+      const id = encodeURIComponent(deviceId || getDeviceId());
+      const room = encodeURIComponent(cfg.roomCode);
+      const rows = await request(
+        `/rest/v1/device_roles?device_id=eq.${id}&room_code=eq.${room}&select=*&limit=1`,
+        { method: 'GET' },
+        cfg
+      );
+      return Array.isArray(rows) && rows[0] ? rows[0] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function upsertDeviceRole(deviceId, defaultMode, deviceLabel) {
+    const cfg = getConfig();
+    if (!isConfigured(cfg)) return { ok: false, error: 'Supabase 尚未配置' };
+    try {
+      const mode = defaultMode === 'kitchen' ? 'kitchen' : 'customer';
+      const rows = await request(
+        '/rest/v1/device_roles?on_conflict=device_id',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify({
+            device_id: deviceId || getDeviceId(),
+            room_code: cfg.roomCode,
+            default_mode: mode,
+            device_label: deviceLabel || getDeviceLabel(),
+            updated_at: new Date().toISOString(),
+          }),
+        },
+        cfg
+      );
+      return { ok: true, row: Array.isArray(rows) && rows[0] ? rows[0] : null };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || '同步失败' };
+    }
   }
 
   async function createOrder(order) {
@@ -311,6 +429,8 @@
   }
 
   window.LoveSupabase = {
+    getDeviceId,
+    getDeviceLabel,
     getConfig,
     saveConfig,
     isConfigured,
@@ -322,8 +442,12 @@
     deleteMenuItem,
     createOrder,
     updateOrder,
+    deleteOrder,
     createWish,
     updateWish,
+    deleteWish,
+    getDeviceRole,
+    upsertDeviceRole,
     uploadDishPhoto,
   };
 })();

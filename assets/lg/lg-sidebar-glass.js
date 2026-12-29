@@ -84,16 +84,29 @@
       bezel: 15, pxStrength: 7.5, pxCa: 1.9, blur: 10, fallbackBlur: 24, active: false, idleMode: 'none',
     });
 
-    const items = Array.from(panel.querySelectorAll('[data-sb-item]'));
-    items.forEach((btn, idx) => {
-      btn.addEventListener('click', () => {
-        items.forEach((b) => { b.dataset.active = b === btn ? 'true' : 'false'; });
-        panel.dispatchEvent(new CustomEvent('lg-sidebar-select', {
-          bubbles: true,
-          detail: { index: idx, value: btn.value || btn.textContent.trim(), label: btn.textContent.trim() },
-        }));
-        setOpen(false);
-      });
+    panel.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sb-item]');
+      if (!btn || !panel.contains(btn)) return;
+      const group = btn.dataset.sbGroup || '';
+      const allItems = Array.from(panel.querySelectorAll('[data-sb-item]'));
+      if (btn.dataset.sbToggle !== 'action') {
+        allItems.forEach((b) => {
+          if ((b.dataset.sbGroup || '') === group) {
+            b.dataset.active = b === btn ? 'true' : 'false';
+          }
+        });
+      }
+      panel.dispatchEvent(new CustomEvent('lg-sidebar-select', {
+        bubbles: true,
+        detail: {
+          index: allItems.indexOf(btn),
+          value: btn.value || btn.dataset.value || btn.textContent.trim(),
+          group,
+          action: btn.dataset.sbAction || '',
+          label: btn.textContent.trim(),
+        },
+      }));
+      if (btn.dataset.sbKeepOpen !== 'true') setOpen(false);
     });
 
     let open = false, x = -340, tx = -340, vx = 0, raf = 0, last = 0;

@@ -224,6 +224,7 @@
 
   let gState = loadState();
   let filterStar = 'all';
+  let filterOwnership = 'all';
   let lastPullResults = [];
   let lastPullCount = 1;
   let animating = false;
@@ -231,12 +232,41 @@
   let revealTimer = 0;
   let activeParticles = [];
 
+  // Hero stage ambient particle engine (replaces flat SVG-only altar feel)
+  let heroRaf = 0;
+  let heroRunning = false;
+  let heroOrbits = [];
+  let heroMotes = [];
+  let heroBursts = [];
+  let heroSize = { w: 0, h: 0 };
+
   // Showcase state
   let showcaseDish = null;
   let showcaseMaxLv = 0;
   let showcasePlayingLv = 0;
   let showcaseRaf = 0;
   let showcaseParticles = [];
+
+  // Offscreen radial-glow sprite cache for luminous bokeh & star cores
+  const glowCache = new Map();
+  function getGlowSprite(color) {
+    let spr = glowCache.get(color);
+    if (spr) return spr;
+    spr = document.createElement('canvas');
+    spr.width = 48;
+    spr.height = 48;
+    const gctx = spr.getContext('2d');
+    const grad = gctx.createRadialGradient(24, 24, 1, 24, 24, 24);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.28, color);
+    grad.addColorStop(0.62, color + '55');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, 48, 48);
+    if (glowCache.size > 48) glowCache.clear();
+    glowCache.set(color, spr);
+    return spr;
+  }
 
   function loadState() {
     try {
@@ -352,7 +382,13 @@
     if (prog) prog.textContent = `${collectedTotal} / ${menu.length}`;
     if (!track) return;
 
-    const list = menu.filter((d) => filterStar === 'all' || String(getStars(d)) === String(filterStar));
+    const list = menu.filter((d) => {
+      if (filterStar !== 'all' && String(getStars(d)) !== String(filterStar)) return false;
+      const owned = Boolean(gState.collection[d.id]);
+      if (filterOwnership === 'owned' && !owned) return false;
+      if (filterOwnership === 'locked' && owned) return false;
+      return true;
+    });
     list.sort((a, b) => {
       const ca = gState.collection[a.id]?.count || 0;
       const cb = gState.collection[b.id]?.count || 0;
@@ -416,45 +452,100 @@
 
   function drawParticle(ctx, p) {
     ctx.save();
-    ctx.globalAlpha = Math.max(0, p.alpha);
+    const flicker = p.twinkle ? 0.65 + 0.35 * Math.sin(p.life * p.twinkle + (p.phase || 0)) : 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha * flicker));
     ctx.fillStyle = p.color;
     ctx.strokeStyle = p.color;
-    if (p.shape === 'ring') {
+    if (p.shape === 'orb') {
+      const rad = p.r * 3.1;
+      if (/^#[0-9a-f]{6}$/i.test(p.color)) {
+        ctx.drawImage(getGlowSprite(p.color), p.x - rad, p.y - rad, rad * 2, rad * 2);
+      } else {
+        const grad = ctx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, rad);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, p.color);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (p.shape === 'confetti') {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot || 0);
+      const flip = Math.cos(p.tilt || 0);
+      ctx.scale(1, Math.max(0.22, Math.abs(flip)));
+      ctx.fillRect(-p.r * 1.1, -p.r * 0.55, p.r * 2.2, p.r * 1.1);
+      if (flip > 0.7) {
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(-p.r * 0.8, -p.r * 0.35, p.r * 1.6, p.r * 0.45);
+      }
+    } else if (p.shape === 'petal') {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot || 0);
+      const s = p.r * 0.24;
+      ctx.scale(s, s * (0.65 + 0.35 * Math.abs(Math.cos(p.tilt || 0))));
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.bezierCurveTo(8, -6, 9, 4, 0, 10);
+      ctx.bezierCurveTo(-9, 4, -8, -6, 0, -10);
+      ctx.closePath();
+      ctx.fill();
+    } else if (p.shape === 'ring') {
       ctx.lineWidth = p.lw || 3;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.stroke();
     } else if (p.shape === 'spark') {
-      ctx.lineWidth = p.r;
+      const tx = p.x - p.vx * 3.8;
+      const ty = p.y - p.vy * 3.8;
+      const g = ctx.createLinearGradient(p.x, p.y, tx, ty);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.35, p.color);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = Math.max(1.4, p.r * 0.72);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - p.vx * 3.2, p.y - p.vy * 3.2);
+      ctx.lineTo(tx, ty);
       ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(1.2, p.r * 0.42), 0, Math.PI * 2);
+      ctx.fill();
     } else if (p.shape === 'shard') {
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot || 0);
       ctx.beginPath();
-      ctx.moveTo(0, -p.r * 1.4);
-      ctx.lineTo(p.r * 0.7, 0);
-      ctx.lineTo(0, p.r * 1.4);
-      ctx.lineTo(-p.r * 0.7, 0);
+      ctx.moveTo(0, -p.r * 1.45);
+      ctx.lineTo(p.r * 0.72, 0);
+      ctx.lineTo(0, p.r * 1.45);
+      ctx.lineTo(-p.r * 0.72, 0);
       ctx.closePath();
       ctx.fill();
     } else if (p.shape === 'star') {
+      if (/^#[0-9a-f]{6}$/i.test(p.color)) {
+        const halo = p.r * 2.6;
+        ctx.drawImage(getGlowSprite(p.color), p.x - halo, p.y - halo, halo * 2, halo * 2);
+      }
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot || 0);
       ctx.beginPath();
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2;
-        ctx.lineTo(Math.cos(a) * p.r * 1.8, Math.sin(a) * p.r * 1.8);
-        ctx.lineTo(Math.cos(a + Math.PI / 4) * p.r * 0.42, Math.sin(a + Math.PI / 4) * p.r * 0.42);
+        ctx.lineTo(Math.cos(a) * p.r * 1.85, Math.sin(a) * p.r * 1.85);
+        ctx.lineTo(Math.cos(a + Math.PI / 4) * p.r * 0.36, Math.sin(a + Math.PI / 4) * p.r * 0.36);
       }
       ctx.closePath();
       ctx.fill();
     } else if (p.shape === 'heart') {
+      if (/^#[0-9a-f]{6}$/i.test(p.color)) {
+        const halo = p.r * 2.2;
+        ctx.drawImage(getGlowSprite(p.color), p.x - halo, p.y - halo, halo * 2, halo * 2);
+      }
       ctx.translate(p.x, p.y);
-      const s = p.r / 5.5;
+      const s = p.r / 5.2;
       ctx.scale(s, s);
       ctx.beginPath();
       ctx.moveTo(0, 4);
@@ -473,24 +564,74 @@
     const cx = w / 2, cy = h / 2;
     const arr = [];
     for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-      const spd = 2.5 + Math.random() * 11;
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.34;
+      const ringLayer = i % 3;
+      const spd = ringLayer === 0 ? 5.5 + Math.random() * 11 : ringLayer === 1 ? 2.8 + Math.random() * 6.5 : 1.4 + Math.random() * 3.8;
+      const shape = shapes[i % shapes.length];
       arr.push({
-        x: cx,
-        y: cy,
+        x: cx + (Math.random() - 0.5) * 14,
+        y: cy + (Math.random() - 0.5) * 14,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (Math.random() * 1.5),
-        r: 2.5 + Math.random() * 6,
+        vy: Math.sin(ang) * spd - (shape === 'confetti' || shape === 'petal' ? 2.6 : 1.2),
+        g: shape === 'confetti' || shape === 'petal' ? 0.085 : shape === 'spark' ? 0.04 : 0.012,
+        drag: shape === 'confetti' || shape === 'petal' ? 0.978 : 0.96,
+        sway: shape === 'confetti' || shape === 'petal' ? 0.09 + Math.random() * 0.08 : 0,
+        swayAmp: shape === 'confetti' || shape === 'petal' ? 0.45 + Math.random() * 0.65 : 0,
+        r: shape === 'orb' ? 3 + Math.random() * 5.5 : 2.6 + Math.random() * 5.2,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.25,
+        vrot: (Math.random() - 0.5) * 0.24,
+        tilt: Math.random() * Math.PI * 2,
+        vtilt: 0.1 + Math.random() * 0.16,
+        twinkle: shape === 'star' || shape === 'orb' ? 0.22 + Math.random() * 0.18 : 0,
+        phase: Math.random() * Math.PI * 2,
         alpha: 1,
         life: 0,
-        max: 45 + Math.random() * 40,
-        color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? colorA : colorB,
-        shape: shapes[i % shapes.length],
+        max: 58 + Math.random() * 52,
+        color: i % 4 === 0 ? '#ffffff' : i % 2 === 0 ? colorA : colorB,
+        shape,
       });
     }
     return arr;
+  }
+
+  function spawnAmbientParticle(w, h, vibeKey, stars) {
+    const vibe = DISH_VIBES[vibeKey] || DISH_VIBES.homemade;
+    const isRise = vibeKey === 'night' || vibeKey === 'soup' || vibeKey === 'perk';
+    const x = Math.random() * w;
+    const y = isRise ? h + 16 : -16;
+    const shapesMap = {
+      perk: ['heart', 'orb', 'petal', 'star'],
+      dessert: ['orb', 'petal', 'star', 'confetti'],
+      night: ['spark', 'orb', 'star'],
+      soup: ['orb', 'star'],
+      takeout: ['confetti', 'spark', 'star'],
+      homemade: ['orb', 'star', 'confetti'],
+    };
+    const pool = shapesMap[vibeKey] || ['orb', 'star'];
+    const shape = stars === 5 && Math.random() < 0.35 ? 'star' : pool[Math.floor(Math.random() * pool.length)];
+    const color = stars === 5 && Math.random() < 0.45 ? '#ffd166' : Math.random() < 0.5 ? vibe.c1 : vibe.c2;
+    return {
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 0.9,
+      vy: isRise ? -(0.85 + Math.random() * 1.9) : 0.75 + Math.random() * 1.6,
+      g: 0,
+      drag: 0.996,
+      sway: 0.045 + Math.random() * 0.05,
+      swayAmp: 0.45 + Math.random() * 0.55,
+      r: shape === 'orb' ? 2.4 + Math.random() * 4.2 : 2.8 + Math.random() * 4.4,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.07,
+      tilt: Math.random() * Math.PI * 2,
+      vtilt: 0.07 + Math.random() * 0.08,
+      twinkle: 0.14 + Math.random() * 0.14,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.88,
+      life: 0,
+      max: 145 + Math.random() * 90,
+      color,
+      shape,
+    };
   }
 
   function renderDishSpecificParticles(dish, w, h, bonusCount = 0) {
@@ -498,14 +639,214 @@
     const tier = RARITY_COLOR[st] || RARITY_COLOR[3];
     const cat = dish.category || '';
     const src = dish.source_type || 'homemade';
-    let shapes = ['star', 'spark', 'circle'];
+    let shapes = ['star', 'spark', 'orb', 'confetti'];
     let cA = tier.main, cB = tier.alt;
-    if (src === 'perk') { shapes = ['heart', 'star', 'circle']; cA = '#ff6b8b'; cB = '#ffd166'; }
-    else if (cat === '奶茶甜品') { shapes = ['circle', 'star', 'shard']; cA = '#ff9ff3'; cB = '#ffeaa7'; }
-    else if (cat === '深夜夜宵') { shapes = ['spark', 'shard', 'star']; cA = '#ff7b29'; cB = '#ffd166'; }
-    else if (cat === '暖胃汤羹') { shapes = ['ring', 'circle', 'star']; cA = '#ffe5a8'; cB = tier.main; }
-    else if (src === 'takeout') { shapes = ['spark', 'shard']; cA = '#ffb366'; cB = tier.main; }
-    activeParticles.push(...buildBurstParticles(w, h, cA, cB, 75 + bonusCount, shapes));
+    if (src === 'perk') { shapes = ['heart', 'petal', 'orb', 'star']; cA = '#ff6b8b'; cB = '#ffd166'; }
+    else if (cat === '奶茶甜品') { shapes = ['orb', 'petal', 'star', 'confetti']; cA = '#ff9ff3'; cB = '#ffeaa7'; }
+    else if (cat === '深夜夜宵') { shapes = ['spark', 'orb', 'shard', 'star']; cA = '#ff7b29'; cB = '#ffd166'; }
+    else if (cat === '暖胃汤羹') { shapes = ['orb', 'ring', 'star']; cA = '#ffe5a8'; cB = '#7bed9f'; }
+    else if (src === 'takeout') { shapes = ['confetti', 'spark', 'orb', 'star']; cA = '#ffa502'; cB = '#5ed3ff'; }
+    activeParticles.push(...buildBurstParticles(w, h, cA, cB, 92 + bonusCount, shapes));
+  }
+
+  // ===== Live Particle Engine inside .gacha-hero =====
+  function setupHeroParticles() {
+    const canvas = document.getElementById('gachaHeroCanvas');
+    const stage = document.getElementById('gachaHeroStage');
+    if (!canvas || !stage) return null;
+    const rect = stage.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width));
+    const h = Math.max(220, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (heroSize.w !== w || heroSize.h !== h || canvas.width !== Math.round(w * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      heroSize = { w, h };
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function seedHeroParticles(w, h) {
+    const palette = ['#d94668', '#f5b82e', '#ff8fab', '#c864ff', '#5ed3ff'];
+    heroOrbits = Array.from({ length: 16 }, (_, i) => ({
+      angle: (Math.PI * 2 * i) / 16,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.012 + (i % 4) * 0.0045),
+      rx: 42 + (i % 5) * 14,
+      ry: 24 + (i % 4) * 12,
+      tilt: (i % 3 - 1) * 0.42,
+      r: 1.8 + (i % 3) * 1.1,
+      color: palette[i % palette.length],
+      phase: i * 0.9,
+      trail: [],
+    }));
+    heroMotes = Array.from({ length: 34 }, (_, i) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.32,
+      vy: -(0.22 + Math.random() * 0.52),
+      r: 1.6 + Math.random() * 3.1,
+      color: palette[i % palette.length],
+      shape: i % 5 === 0 ? 'star' : i % 7 === 0 ? 'petal' : 'orb',
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.04,
+      tilt: Math.random() * Math.PI * 2,
+      vtilt: 0.05,
+      twinkle: 0.08 + Math.random() * 0.08,
+      phase: Math.random() * Math.PI * 2,
+      life: Math.floor(Math.random() * 100),
+      alpha: 0.42 + Math.random() * 0.45,
+    }));
+  }
+
+  function spawnHeroTapBurst(clientX, clientY) {
+    const stage = document.getElementById('gachaHeroStage');
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const x = clientX != null ? clientX - rect.left : rect.width / 2;
+    const y = clientY != null ? clientY - rect.top : 88;
+    const palette = ['#d94668', '#f5b82e', '#ff6b8b', '#c864ff', '#5ed3ff'];
+    for (let i = 0; i < 24; i++) {
+      const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.35;
+      const spd = 1.6 + Math.random() * 4.4;
+      heroBursts.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 0.8,
+        g: 0.045,
+        drag: 0.95,
+        r: 2 + Math.random() * 3.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        twinkle: 0.25,
+        phase: i,
+        alpha: 0.95,
+        life: 0,
+        max: 34 + Math.random() * 20,
+        color: palette[i % palette.length],
+        shape: i % 3 === 0 ? 'star' : i % 2 === 0 ? 'spark' : 'orb',
+      });
+    }
+    if (!heroRunning) startHeroParticles();
+  }
+
+  function startHeroParticles() {
+    if (heroRunning) return;
+    const view = document.getElementById('view-gacha');
+    if (!view || !view.classList.contains('is-active')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const info = setupHeroParticles();
+    if (!info) return;
+    if (!heroOrbits.length) seedHeroParticles(info.w, info.h);
+    heroRunning = true;
+
+    function tickHero() {
+      if (!heroRunning) return;
+      const setup = setupHeroParticles();
+      if (!setup) { heroRunning = false; return; }
+      const { ctx, w, h } = setup;
+      const isDark = document.body.dataset.theme === 'dark';
+      ctx.clearRect(0, 0, w, h);
+
+      // Anchor orbital ring center around the star emblem
+      const emblem = document.getElementById('gachaEmblem');
+      const stage = document.getElementById('gachaHeroStage');
+      let cx = w / 2, cy = 88;
+      if (emblem && stage) {
+        const er = emblem.getBoundingClientRect();
+        const sr = stage.getBoundingClientRect();
+        if (er.width > 0) {
+          cx = er.left - sr.left + er.width / 2;
+          cy = er.top - sr.top + er.height / 2;
+        }
+      }
+
+      ctx.globalCompositeOperation = isDark ? 'lighter' : 'source-over';
+
+      // 1. Floating stardust & bokeh motes
+      for (let i = 0; i < heroMotes.length; i++) {
+        const m = heroMotes[i];
+        m.life += 1;
+        m.x += m.vx + Math.sin(m.life * 0.03 + m.phase) * 0.28;
+        m.y += m.vy;
+        m.rot += m.vrot;
+        m.tilt += m.vtilt;
+        if (m.y < -18) { m.y = h + 16; m.x = Math.random() * w; }
+        if (m.x < -18) m.x = w + 16;
+        if (m.x > w + 18) m.x = -16;
+        drawParticle(ctx, m);
+      }
+
+      // 2. Orbital luminous particles around emblem
+      for (let i = 0; i < heroOrbits.length; i++) {
+        const o = heroOrbits[i];
+        o.angle += o.speed;
+        const lx = Math.cos(o.angle) * o.rx;
+        const ly = Math.sin(o.angle) * o.ry;
+        const cosT = Math.cos(o.tilt), sinT = Math.sin(o.tilt);
+        const px = cx + lx * cosT - ly * sinT;
+        const py = cy + lx * sinT + ly * cosT;
+        o.trail.push({ x: px, y: py });
+        if (o.trail.length > 7) o.trail.shift();
+
+        if (o.trail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = o.color;
+          ctx.lineCap = 'round';
+          for (let j = 1; j < o.trail.length; j++) {
+            ctx.globalAlpha = (j / o.trail.length) * (isDark ? 0.52 : 0.34);
+            ctx.lineWidth = (j / o.trail.length) * o.r * 1.15;
+            ctx.beginPath();
+            ctx.moveTo(o.trail[j - 1].x, o.trail[j - 1].y);
+            ctx.lineTo(o.trail[j].x, o.trail[j].y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawParticle(ctx, {
+          x: px,
+          y: py,
+          r: o.r,
+          color: o.color,
+          shape: i % 4 === 0 ? 'star' : 'orb',
+          rot: o.angle,
+          life: o.angle * 10,
+          twinkle: 0.35,
+          phase: o.phase,
+          alpha: isDark ? 0.92 : 0.78,
+        });
+      }
+
+      // 3. Interactive tap/click spark bursts
+      for (let i = heroBursts.length - 1; i >= 0; i--) {
+        const p = heroBursts[i];
+        p.life += 1;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.g;
+        p.vx *= p.drag;
+        p.vy *= p.drag;
+        p.rot += p.vrot;
+        p.alpha = 1 - p.life / p.max;
+        drawParticle(ctx, p);
+        if (p.life >= p.max) heroBursts.splice(i, 1);
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+      heroRaf = requestAnimationFrame(tickHero);
+    }
+
+    heroRaf = requestAnimationFrame(tickHero);
+  }
+
+  function stopHeroParticles() {
+    heroRunning = false;
+    cancelAnimationFrame(heroRaf);
+    heroRaf = 0;
   }
 
   function buildDomProp(propType, colorA, colorB) {
@@ -745,6 +1086,46 @@
         });
       }
 
+      // Continuous luminous particle stream converging & bursting during draw
+      if (t < 0.72 && Math.random() < 0.92) {
+        const emitCount = t > 0.45 ? 4 : 2;
+        for (let e = 0; e < emitCount; e++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = Math.min(w, h) * (0.28 + Math.random() * 0.42);
+          const sx = cx + Math.cos(ang) * dist;
+          const sy = cy + Math.sin(ang) * dist;
+          const pull = 3.2 + Math.random() * 4.5;
+          activeParticles.push({
+            x: sx,
+            y: sy,
+            vx: -Math.cos(ang) * pull + (Math.random() - 0.5) * 1.4,
+            vy: -Math.sin(ang) * pull + (Math.random() - 0.5) * 1.4,
+            g: 0,
+            drag: 0.985,
+            r: 2 + Math.random() * 3.2,
+            rot: ang,
+            vrot: 0.14,
+            twinkle: 0.25,
+            phase: ang,
+            alpha: 0.95,
+            life: 0,
+            max: 28 + Math.random() * 18,
+            color: e % 2 === 0 ? colorA : colorB,
+            shape: e % 3 === 0 ? 'star' : 'spark',
+          });
+        }
+      }
+      for (let i = activeParticles.length - 1; i >= 0; i--) {
+        const p = activeParticles[i];
+        p.life += 1;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot = (p.rot || 0) + (p.vrot || 0);
+        p.alpha = 1 - p.life / p.max;
+        drawParticle(ctx, p);
+        if (p.life >= p.max) activeParticles.splice(i, 1);
+      }
+
       // Climax double shockwave ring + pillar
       if (t > 0.56) {
         const bt = (t - 0.56) / 0.44;
@@ -774,27 +1155,46 @@
     rafId = requestAnimationFrame(frame);
   }
 
-  function keepParticlesLoop(canvasId, getArr, setRaf) {
+  function keepParticlesLoop(canvasId, getArr, setRaf, ambientCfg) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const { ctx, w, h } = resizeCanvas(canvas);
+    const overlayEl = canvas.closest('.gacha-overlay, .showcase-overlay');
+    let frameTick = 0;
+
     function tick() {
+      if (overlayEl && overlayEl.hidden) return;
       const arr = getArr();
+      frameTick += 1;
+
+      if (ambientCfg && arr.length < ambientCfg.cap && frameTick % ambientCfg.every === 0) {
+        arr.push(spawnAmbientParticle(w, h, ambientCfg.vibeKey, ambientCfg.stars));
+      }
+
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       for (let i = arr.length - 1; i >= 0; i--) {
         const p = arr[i];
         p.life += 1;
-        p.x += p.vx;
+        const swayOffset = p.sway ? Math.sin(p.life * p.sway + (p.phase || 0)) * (p.swayAmp || 0.5) : 0;
+        p.x += p.vx + swayOffset;
         p.y += p.vy;
-        if (p.shape === 'ring') p.r += 3.2;
-        else { p.vx *= 0.96; p.vy *= 0.96; p.rot = (p.rot || 0) + (p.vrot || 0); }
+        if (p.shape === 'ring') {
+          p.r += 3.2;
+        } else {
+          if (p.g) p.vy += p.g;
+          const drag = p.drag || 0.96;
+          p.vx *= drag;
+          p.vy *= drag;
+          p.rot = (p.rot || 0) + (p.vrot || 0);
+          p.tilt = (p.tilt || 0) + (p.vtilt || 0);
+        }
         p.alpha = 1 - p.life / p.max;
         drawParticle(ctx, p);
         if (p.life >= p.max) arr.splice(i, 1);
       }
       ctx.globalCompositeOperation = 'source-over';
-      if (arr.length > 0) setRaf(requestAnimationFrame(tick));
+      if (arr.length > 0 || ambientCfg) setRaf(requestAnimationFrame(tick));
     }
     setRaf(requestAnimationFrame(tick));
   }
@@ -869,10 +1269,15 @@
 
     resultBox.hidden = false;
 
-    // Distinct sound + haptics + dish-specific climax particles
+    // Distinct sound + haptics + dish-specific climax & persistent ambient particles
     playDishSfx(topVibe.key, maxStar);
-    renderDishSpecificParticles(topDish, window.innerWidth, window.innerHeight, maxStar === 5 ? 90 : maxStar === 4 ? 45 : 20);
-    keepParticlesLoop('gachaCanvas', () => activeParticles, (id) => { rafId = id; });
+    renderDishSpecificParticles(topDish, window.innerWidth, window.innerHeight, maxStar === 5 ? 110 : maxStar === 4 ? 55 : 25);
+    keepParticlesLoop('gachaCanvas', () => activeParticles, (id) => { rafId = id; }, {
+      vibeKey: topVibe.key,
+      stars: maxStar,
+      every: maxStar === 5 ? 3 : maxStar === 4 ? 5 : 7,
+      cap: maxStar === 5 ? 140 : 90,
+    });
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (window.gsap && !reduced) {
@@ -1017,18 +1422,23 @@
     cancelAnimationFrame(showcaseRaf);
     const canvas = document.getElementById('showcaseCanvas');
     const { w, h } = resizeCanvas(canvas);
-    const particleCounts = [18, 52, 96, 145, 200, 260];
+    const particleCounts = [32, 64, 108, 156, 210, 270];
     const shapesByLv = [
-      ['circle'],
-      ['circle', 'star'],
-      ['shard', 'star', 'spark'],
-      ['star', 'spark', 'ring'],
-      ['heart', 'star', 'shard', 'spark'],
-      ['heart', 'star', 'shard', 'spark', 'ring'],
+      ['orb', 'star'],
+      ['orb', 'star', 'petal'],
+      ['shard', 'star', 'spark', 'confetti'],
+      ['star', 'spark', 'orb', 'ring'],
+      ['heart', 'star', 'confetti', 'spark', 'orb'],
+      ['heart', 'star', 'petal', 'confetti', 'spark', 'orb', 'ring'],
     ];
     const vibeShapes = vibe.key === 'perk' ? ['heart', ...shapesByLv[clampedLv]] : shapesByLv[clampedLv];
     showcaseParticles = buildBurstParticles(w, h, vibe.c1, vibe.c2, particleCounts[clampedLv], vibeShapes);
-    keepParticlesLoop('showcaseCanvas', () => showcaseParticles, (id) => { showcaseRaf = id; });
+    keepParticlesLoop('showcaseCanvas', () => showcaseParticles, (id) => { showcaseRaf = id; }, {
+      vibeKey: vibe.key,
+      stars: st,
+      every: Math.max(2, 7 - clampedLv),
+      cap: 70 + clampedLv * 20,
+    });
     playDishSfx(vibe.key, st);
 
     if (flash && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1078,15 +1488,56 @@
     if (props) props.innerHTML = '';
   }
 
+  function setStarFilter(val) {
+    filterStar = val || 'all';
+    const cap = document.getElementById('collectionFilter');
+    if (cap) {
+      cap.querySelectorAll('button').forEach((b) => {
+        b.dataset.active = b.value === String(filterStar) ? 'true' : 'false';
+      });
+    }
+    renderCollection();
+  }
+
+  function setOwnershipFilter(val) {
+    filterOwnership = val || 'all';
+    renderCollection();
+  }
+
+  function refillBobo(amount = 50) {
+    gState.bobo += amount;
+    saveState();
+    renderBobo();
+    window.LoveApp?.toast(`已补充 ${amount} 啵啵`, 'success');
+    window.LoveApp?.refreshSidebar?.();
+  }
+
+  function getFilterState() {
+    const menu = getMenu();
+    const owned = menu.filter((d) => gState.collection[d.id]).length;
+    return {
+      star: filterStar,
+      ownership: filterOwnership,
+      owned,
+      total: menu.length,
+      bobo: gState.bobo,
+    };
+  }
+
   function bindEvents() {
-    document.getElementById('btnPullOne')?.addEventListener('click', () => startPull(1));
-    document.getElementById('btnPullTen')?.addEventListener('click', () => startPull(10));
-    document.getElementById('btnRefillBobo')?.addEventListener('click', () => {
-      gState.bobo += 50;
-      saveState();
-      renderBobo();
-      window.LoveApp?.toast('已补充 50 啵啵', 'success');
+    document.getElementById('btnPullOne')?.addEventListener('click', (e) => {
+      spawnHeroTapBurst(e.clientX, e.clientY);
+      startPull(1);
     });
+    document.getElementById('btnPullTen')?.addEventListener('click', (e) => {
+      spawnHeroTapBurst(e.clientX, e.clientY);
+      startPull(10);
+    });
+    document.getElementById('gachaHeroStage')?.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      spawnHeroTapBurst(e.clientX, e.clientY);
+    });
+    document.getElementById('btnRefillBobo')?.addEventListener('click', () => refillBobo(50));
     document.getElementById('btnSkipGacha')?.addEventListener('click', () => {
       if (animating && lastPullResults.length) showResults(lastPullResults);
     });
@@ -1100,6 +1551,7 @@
     document.getElementById('collectionFilter')?.addEventListener('lg-change', (e) => {
       filterStar = e.detail.value || 'all';
       renderCollection();
+      window.LoveApp?.refreshSidebar?.();
     });
     document.getElementById('btnCloseShowcase')?.addEventListener('click', closeShowcase);
     document.getElementById('btnReplayShowcase')?.addEventListener('click', () => {
@@ -1117,14 +1569,33 @@
     renderBobo();
     renderPoolPreview();
     renderCollection();
+    requestAnimationFrame(() => startHeroParticles());
+  }
+
+  function onLeave() {
+    stopHeroParticles();
   }
 
   function init() {
     bindEvents();
-    onEnter();
+    renderBobo();
+    renderPoolPreview();
+    renderCollection();
   }
 
-  window.LoveGacha = { onEnter, startPull, getLevelInfo, getDishVibe, openCardShowcase, DRAW_EFFECTS };
+  window.LoveGacha = {
+    onEnter,
+    onLeave,
+    startPull,
+    refillBobo,
+    setStarFilter,
+    setOwnershipFilter,
+    getFilterState,
+    getLevelInfo,
+    getDishVibe,
+    openCardShowcase,
+    DRAW_EFFECTS,
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

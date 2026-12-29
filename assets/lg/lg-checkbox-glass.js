@@ -476,6 +476,18 @@
     applyGeometry();
     const api = {
       host, input,
+      sync(immediate = true) {
+        const next = input.checked ? 1 : 0;
+        state.tp = next;
+        syncAttrs();
+        if (immediate) {
+          if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
+          state.p = next; state.vp = 0; state.overX = 0; state.tOverX = 0; state.vOverX = 0;
+          applyGeometry();
+        } else {
+          wake();
+        }
+      },
       destroy() { if (state.raf) cancelAnimationFrame(state.raf); thumbSurface?.destroy(); },
     };
     host.__lgSwitch = api;

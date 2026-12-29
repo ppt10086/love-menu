@@ -27,7 +27,7 @@ window.getDishStars = function (dish) {
   return 3;
 };
 
-const DISH_SPECS = {
+window.DISH_SPEC_PRESETS = {
   hot: [
     { name: '辣度', options: ['不辣', '微辣', '中辣'] },
     { name: '忌口', options: ['正常', '免葱', '免香菜', '少油'] },
@@ -47,6 +47,8 @@ const DISH_SPECS = {
     { name: '预约方式', options: ['随时兑现', '今晚兑现', '周末兑现'] },
   ],
 };
+
+const DISH_SPECS = window.DISH_SPEC_PRESETS;
 
 window.DEFAULT_MENU_ITEMS = [
   // 招牌必点 (3)

@@ -21,10 +21,13 @@ create table if not exists public.menu_items (
   love_price text not null default '免单',
   image_url text not null default '',
   specs_json jsonb not null default '[]'::jsonb,
+  stars integer not null default 3,
   is_available boolean not null default true,
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table public.menu_items add column if not exists stars integer not null default 3;
 
 create index if not exists idx_menu_items_room on public.menu_items (room_code, sort_order);
 
@@ -57,11 +60,30 @@ create table if not exists public.wishes (
 
 create index if not exists idx_wishes_room_created on public.wishes (room_code, created_at desc);
 
--- 5. Enable Row Level Security (RLS)
+-- 4b. Device Roles Table (Remembers which device opens directly in Kitchen mode)
+create table if not exists public.device_roles (
+  device_id text primary key,
+  room_code text not null default 'love-01',
+  default_mode text not null default 'customer' check (default_mode in ('customer', 'kitchen')),
+  device_label text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_device_roles_room on public.device_roles (room_code);
+
+-- 5. Enable Row Level Security (RLS) & Explicit Table Grants (for new Supabase projects)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.kitchen_config to anon, authenticated;
+grant select, insert, update, delete on table public.menu_items to anon, authenticated;
+grant select, insert, update, delete on table public.orders to anon, authenticated;
+grant select, insert, update, delete on table public.wishes to anon, authenticated;
+grant select, insert, update, delete on table public.device_roles to anon, authenticated;
+
 alter table public.kitchen_config enable row level security;
 alter table public.menu_items enable row level security;
 alter table public.orders enable row level security;
 alter table public.wishes enable row level security;
+alter table public.device_roles enable row level security;
 
 -- Anon access policies (private couple app identified by room_code)
 -- Tighten with auth.uid() or a custom RPC if exposing publicly.
@@ -85,6 +107,12 @@ create policy "orders_all_anon" on public.orders
 
 drop policy if exists "wishes_all_anon" on public.wishes;
 create policy "wishes_all_anon" on public.wishes
+  for all to anon, authenticated
+  using (room_code <> '')
+  with check (room_code <> '');
+
+drop policy if exists "device_roles_all_anon" on public.device_roles;
+create policy "device_roles_all_anon" on public.device_roles
   for all to anon, authenticated
   using (room_code <> '')
   with check (room_code <> '');
