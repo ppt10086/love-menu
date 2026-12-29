@@ -1018,9 +1018,9 @@ body.has-cart .dish-feed {
   position: absolute;
   inset: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 184, 46, 0.36) 0%, rgba(217, 70, 104, 0.28) 46%, transparent 74%);
+  background: radial-gradient(circle, rgba(183, 116, 246, 0.30) 0%, rgba(217, 70, 104, 0.24) 48%, transparent 74%);
   filter: blur(8px);
-  animation: auraBreath 3.2s ease-in-out infinite alternate;
+  animation: auraBreath 3.6s ease-in-out infinite alternate;
 }
 
 @keyframes auraBreath {
@@ -1056,7 +1056,7 @@ body.has-cart .dish-feed {
   width: 48px;
   height: 48px;
   color: var(--lg-accent);
-  filter: drop-shadow(0 0 12px rgba(245, 184, 46, 0.55)) drop-shadow(0 4px 16px rgba(217, 70, 104, 0.48));
+  filter: drop-shadow(0 0 12px rgba(183, 116, 246, 0.44)) drop-shadow(0 4px 14px rgba(217, 70, 104, 0.36));
 }
 
 @keyframes gachaSpin {
@@ -1468,8 +1468,8 @@ body.has-cart .dish-feed {
   margin-left: -280px;
   margin-top: -280px;
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(245, 184, 46, 0.22) 0deg 10deg, transparent 10deg 20deg);
-  animation: gachaSpin 24s linear infinite;
+  background: repeating-conic-gradient(from 0deg, rgba(245, 184, 46, 0.16) 0deg 10deg, transparent 10deg 20deg);
+  animation: gachaSpin 28s linear infinite;
   pointer-events: none;
   z-index: -1;
 }
@@ -1533,9 +1533,9 @@ body.has-cart .dish-feed {
 
 .pull-card {
   position: relative;
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   color: #1d1d1f;
   padding: 12px 10px;
   display: flex;
@@ -1543,6 +1543,7 @@ body.has-cart .dish-feed {
   align-items: center;
   gap: 6px;
   text-align: center;
+  opacity: 1;
 }
 
 .pull-card.is-hero {
@@ -1552,9 +1553,50 @@ body.has-cart .dish-feed {
   border-radius: 22px;
 }
 
-.pull-card.star-5 { border-color: #f5b82e; box-shadow: 0 0 26px rgba(245, 184, 46, 0.45); }
-.pull-card.star-4 { border-color: #c864ff; box-shadow: 0 0 20px rgba(200, 100, 255, 0.36); }
-.pull-card.star-3 { border-color: #4aa8ff; box-shadow: 0 0 14px rgba(74, 168, 255, 0.30); }
+/* Clear visual ladder by rarity */
+.pull-card.star-3,
+.showcase-card.star-3 {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(122, 168, 255, 0.45);
+  box-shadow: none;
+}
+
+.pull-card.star-4,
+.showcase-card.star-4 {
+  background: linear-gradient(180deg, #f9f3ff 0%, #ffffff 48%);
+  border: 2px solid #b56bff;
+  box-shadow: 0 0 18px rgba(181, 107, 255, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.pull-card.star-5,
+.showcase-card.star-5 {
+  background: linear-gradient(180deg, #fffaf0 0%, #fffdf7 46%, #ffffff 100%);
+  border: 2px solid #f5b82e;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 241, 184, 0.65),
+    0 0 28px rgba(245, 184, 46, 0.52),
+    0 0 12px rgba(255, 214, 102, 0.42);
+  animation: fiveStarGlow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes fiveStarGlow {
+  from {
+    box-shadow:
+      0 0 0 1.5px rgba(255, 241, 184, 0.55),
+      0 0 20px rgba(245, 184, 46, 0.40),
+      0 0 10px rgba(255, 214, 102, 0.32);
+  }
+  to {
+    box-shadow:
+      0 0 0 2px rgba(255, 241, 184, 0.85),
+      0 0 36px rgba(245, 184, 46, 0.72),
+      0 0 18px rgba(255, 214, 102, 0.58);
+  }
+}
+
+.col-card.is-owned.star-3 { border: 1.5px solid rgba(122, 168, 255, 0.45); box-shadow: none; }
+.col-card.is-owned.star-4 { border: 2px solid #b56bff; box-shadow: 0 0 14px rgba(181, 107, 255, 0.24); }
+.col-card.is-owned.star-5 { border: 2px solid #f5b82e; box-shadow: 0 0 18px rgba(245, 184, 46, 0.36); }
 
 .new-badge {
   position: absolute;
@@ -2149,7 +2191,7 @@ body.has-cart .dish-feed {
   gap: 10px;
 }
 
-/* ===== v3: 6 Distinct Per-Dish Card Faces, Vibe Stamps & 5-Star Foil Sheen ===== */
+/* ===== Unified Clean Card Surfaces & Tiered Reveal Flashes ===== */
 .pull-card,
 .showcase-card,
 .col-card.is-owned {
@@ -2157,93 +2199,29 @@ body.has-cart .dish-feed {
   overflow: hidden;
 }
 
-.pull-card.vibe-homemade,
-.showcase-card.vibe-homemade,
-.col-card.is-owned.vibe-homemade {
-  background: #fff9ef;
-  color: #2b1d08;
-  border-color: #e6a817;
-}
-
-.pull-card.vibe-takeout,
-.showcase-card.vibe-takeout,
-.col-card.is-owned.vibe-takeout {
-  background: #f7fbff;
-  color: #132238;
-  border-color: #3d92eb;
-  border-top: 4px solid #ffa502;
-}
-
-.pull-card.vibe-soup,
-.showcase-card.vibe-soup,
-.col-card.is-owned.vibe-soup {
-  background: #f2fbf7;
-  color: #10322b;
-  border-color: #55c49a;
-}
-
-.pull-card.vibe-dessert,
-.showcase-card.vibe-dessert,
-.col-card.is-owned.vibe-dessert {
-  background: #fff2f8;
-  color: #3e1435;
-  border-color: #f084c4;
-}
-
-.pull-card.vibe-night,
-.showcase-card.vibe-night,
-.col-card.is-owned.vibe-night {
-  background: #1c181a;
-  color: #fff4eb;
-  border-color: #ff6b2b;
-}
-
-.vibe-night .pull-name,
-.vibe-night .col-name,
-.vibe-night .card-xp-text {
-  color: #fff4eb !important;
-}
-
-.vibe-night .card-xp-track {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.vibe-night .col-xp-bar {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.vibe-night .pull-lv-tag {
-  background: #ff6b2b;
-  color: #1c181a;
-}
-
-.pull-card.vibe-perk,
-.showcase-card.vibe-perk,
-.col-card.is-owned.vibe-perk {
-  background: #fff0f5;
-  color: #4a0f28;
-  border: 2px solid #d94668;
-  box-shadow: 0 0 0 2px rgba(245, 184, 46, 0.45), 0 0 24px rgba(255, 107, 139, 0.48);
-}
-
 .vibe-stamp {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
   padding: 2px 7px;
   border-radius: 999px;
   line-height: 1.25;
+  background: rgba(29, 29, 31, 0.065);
+  color: #55555c;
 }
 
-.vibe-stamp--homemade { background: #fde6a7; color: #704100; }
-.vibe-stamp--takeout { background: #ffe0b2; color: #7d3c00; }
-.vibe-stamp--soup { background: #ccf2e3; color: #0f513c; }
-.vibe-stamp--dessert { background: #ffd6ee; color: #7c1c5a; }
-.vibe-stamp--night { background: #ff6b2b; color: #1c181a; }
-.vibe-stamp--perk { background: #d94668; color: #ffffff; }
+.star-4 .vibe-stamp {
+  background: rgba(181, 107, 255, 0.14);
+  color: #6b21a8;
+}
+
+.star-5 .vibe-stamp {
+  background: rgba(245, 184, 46, 0.22);
+  color: #8a5600;
+}
 
 .is-hero .vibe-stamp,
 .showcase-card .vibe-stamp {
@@ -2251,23 +2229,49 @@ body.has-cart .dish-feed {
   padding: 3px 10px;
 }
 
-/* 5-Star Animated Metallic Gold Foil Sheen */
+/* 4-Star purple sheen sweep on reveal */
+.pull-card.tier-flash-4::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(115deg, transparent 36%, rgba(229, 196, 255, 0.72) 50%, transparent 64%);
+  transform: translateX(-100%) rotate(12deg);
+  animation: tierSweepOnce 0.65s ease-out forwards;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 5-Star burst flash + continuous metallic champagne-gold foil sheen */
 .pull-card.star-5::after,
 .showcase-card.star-5::after,
 .col-card.is-owned.star-5::after {
   content: "";
   position: absolute;
   inset: -40% -60%;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 240, 175, 0.55) 50%, transparent 62%);
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 241, 184, 0.72) 50%, transparent 62%);
   transform: translateX(-100%) rotate(12deg);
-  animation: foilSweep 3.4s ease-in-out infinite;
+  animation: foilSweep 2.8s ease-in-out infinite;
   pointer-events: none;
   z-index: 3;
 }
 
+.pull-card.tier-flash-5 {
+  animation: fiveStarPop 0.55s ease-out, fiveStarGlow 2.4s 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes tierSweepOnce {
+  from { transform: translateX(-100%) rotate(12deg); }
+  to { transform: translateX(100%) rotate(12deg); }
+}
+
+@keyframes fiveStarPop {
+  0% { filter: brightness(1.45); }
+  100% { filter: brightness(1); }
+}
+
 @keyframes foilSweep {
-  0%, 20% { transform: translateX(-100%) rotate(12deg); }
-  70%, 100% { transform: translateX(100%) rotate(12deg); }
+  0%, 18% { transform: translateX(-100%) rotate(12deg); }
+  68%, 100% { transform: translateX(100%) rotate(12deg); }
 }
 
 /* ===== Customer Cloud Card & Discreet Kitchen Entrance ===== */

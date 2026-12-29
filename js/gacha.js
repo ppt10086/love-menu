@@ -3,9 +3,9 @@
   const STORE_KEY = 'love_menu_gacha_v1';
 
   const RARITY_COLOR = {
-    5: { main: '#f5b82e', alt: '#ff6b8b', glow: 'rgba(245, 184, 46, 0.72)', bg: '#332005' },
-    4: { main: '#c864ff', alt: '#5ed3ff', glow: 'rgba(200, 100, 255, 0.68)', bg: '#220f38' },
-    3: { main: '#4aa8ff', alt: '#7ef9ff', glow: 'rgba(74, 168, 255, 0.65)', bg: '#0c203a' },
+    5: { main: '#f5b82e', alt: '#fff1b8', accent: '#ff9ec6', glow: 'rgba(245, 184, 46, 0.68)', bg: '#261907', label: '璨金高光' },
+    4: { main: '#b56bff', alt: '#e5c4ff', glow: 'rgba(181, 107, 255, 0.56)', bg: '#1c102d', label: '紫曜星芒' },
+    3: { main: '#7aa8ff', alt: '#b5a8ff', glow: 'rgba(122, 168, 255, 0.42)', bg: '#13162a', label: '星尘微光' },
   };
 
   const SHOWCASE_TITLES = [
@@ -203,23 +203,28 @@
     } catch (_) {}
   }
 
-  function animateCardByVibe(el, vibeKey, isHero, delay) {
-    if (!window.gsap || !el) return;
-    if (vibeKey === 'homemade') {
-      window.gsap.fromTo(el, { y: -100, rotation: -12, scale: 0.62, opacity: 0 }, { y: 0, rotation: 0, scale: 1, opacity: 1, duration: isHero ? 0.62 : 0.52, delay, ease: 'bounce.out' });
-    } else if (vibeKey === 'takeout') {
-      window.gsap.fromTo(el, { x: 160, skewX: -16, opacity: 0 }, { x: 0, skewX: 0, opacity: 1, duration: 0.42, delay, ease: 'back.out(1.8)' });
-    } else if (vibeKey === 'soup') {
-      window.gsap.fromTo(el, { y: 72, scale: 0.8, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.62, delay, ease: 'sine.out' });
-    } else if (vibeKey === 'dessert') {
-      window.gsap.fromTo(el, { scaleX: 1.42, scaleY: 0.58, opacity: 0 }, { scaleX: 1, scaleY: 1, opacity: 1, duration: 0.64, delay, ease: 'elastic.out(1.6, 0.32)' });
-    } else if (vibeKey === 'night') {
-      window.gsap.fromTo(el, { scale: 1.8, rotation: 8, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.36, delay, ease: 'expo.out' });
-    } else if (vibeKey === 'perk') {
-      window.gsap.fromTo(el, { rotationY: -180, scale: 0.55, opacity: 0 }, { rotationY: 0, scale: 1, opacity: 1, duration: 0.64, delay, ease: 'back.out(1.6)' });
-    } else {
-      window.gsap.fromTo(el, { scale: 0.35, y: 40, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.45, delay, ease: 'back.out(1.8)' });
+  function playTierSfx(stars, isFirst = true) {
+    if (stars === 5) {
+      try { navigator.vibrate?.([35, 30, 50]); } catch (_) {}
+    } else if (stars === 4) {
+      try { navigator.vibrate?.([16]); } catch (_) {}
     }
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      if (stars === 3) {
+        if (!isFirst) return;
+        playTone(ctx, 523.25, 0, 0.18, 'sine', 0.045);
+        playTone(ctx, 659.25, 0.05, 0.22, 'sine', 0.035);
+      } else if (stars === 4) {
+        playTone(ctx, 587.33, 0, 0.28, 'triangle', 0.065);
+        playTone(ctx, 880, 0.06, 0.34, 'sine', 0.055);
+      } else if (stars === 5) {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          playTone(ctx, f, i * 0.055, 0.52, 'sine', i >= 3 ? 0.065 : 0.055);
+        });
+      }
+    } catch (_) {}
   }
 
   let gState = loadState();
@@ -230,7 +235,14 @@
   let animating = false;
   let rafId = 0;
   let revealTimer = 0;
+  let resultTimers = [];
   let activeParticles = [];
+
+  function clearResultTimers() {
+    while (resultTimers.length) {
+      clearTimeout(resultTimers.pop());
+    }
+  }
 
   // Hero stage ambient particle engine (replaces flat SVG-only altar feel)
   let heroRaf = 0;
@@ -594,59 +606,67 @@
     return arr;
   }
 
-  function spawnAmbientParticle(w, h, vibeKey, stars) {
-    const vibe = DISH_VIBES[vibeKey] || DISH_VIBES.homemade;
-    const isRise = vibeKey === 'night' || vibeKey === 'soup' || vibeKey === 'perk';
+  function spawnBurstAt(cx, cy, colorA, colorB, count, shapes) {
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.36;
+      const spd = 2.0 + Math.random() * 6.8;
+      const shape = shapes[i % shapes.length];
+      arr.push({
+        x: cx + (Math.random() - 0.5) * 10,
+        y: cy + (Math.random() - 0.5) * 10,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (shape === 'confetti' ? 2.0 : 0.8),
+        g: shape === 'confetti' ? 0.08 : 0.02,
+        drag: 0.955,
+        sway: shape === 'confetti' ? 0.09 : 0,
+        swayAmp: shape === 'confetti' ? 0.45 : 0,
+        r: shape === 'orb' ? 2.4 + Math.random() * 3.8 : 2.2 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.22,
+        tilt: Math.random() * Math.PI * 2,
+        vtilt: 0.1 + Math.random() * 0.14,
+        twinkle: shape === 'star' || shape === 'orb' ? 0.2 : 0,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.95,
+        life: 0,
+        max: 42 + Math.random() * 34,
+        color: i % 4 === 0 ? '#ffffff' : i % 2 === 0 ? colorA : colorB,
+        shape,
+      });
+    }
+    activeParticles.push(...arr);
+  }
+
+  function spawnAmbientParticle(w, h, _vibeKey, stars) {
+    const tier = RARITY_COLOR[stars] || RARITY_COLOR[3];
     const x = Math.random() * w;
-    const y = isRise ? h + 16 : -16;
-    const shapesMap = {
-      perk: ['heart', 'orb', 'petal', 'star'],
-      dessert: ['orb', 'petal', 'star', 'confetti'],
-      night: ['spark', 'orb', 'star'],
-      soup: ['orb', 'star'],
-      takeout: ['confetti', 'spark', 'star'],
-      homemade: ['orb', 'star', 'confetti'],
-    };
-    const pool = shapesMap[vibeKey] || ['orb', 'star'];
-    const shape = stars === 5 && Math.random() < 0.35 ? 'star' : pool[Math.floor(Math.random() * pool.length)];
-    const color = stars === 5 && Math.random() < 0.45 ? '#ffd166' : Math.random() < 0.5 ? vibe.c1 : vibe.c2;
+    const y = -14;
+    const pool = stars === 5 ? ['star', 'confetti', 'orb'] : ['orb', 'star'];
+    const shape = pool[Math.floor(Math.random() * pool.length)];
+    const color = stars === 5 && Math.random() < 0.28 ? '#ffffff' : Math.random() < 0.55 ? tier.main : tier.alt;
     return {
       x,
       y,
-      vx: (Math.random() - 0.5) * 0.9,
-      vy: isRise ? -(0.85 + Math.random() * 1.9) : 0.75 + Math.random() * 1.6,
+      vx: (Math.random() - 0.5) * 0.48,
+      vy: 0.55 + Math.random() * 1.1,
       g: 0,
       drag: 0.996,
-      sway: 0.045 + Math.random() * 0.05,
-      swayAmp: 0.45 + Math.random() * 0.55,
-      r: shape === 'orb' ? 2.4 + Math.random() * 4.2 : 2.8 + Math.random() * 4.4,
+      sway: 0.04 + Math.random() * 0.03,
+      swayAmp: 0.35 + Math.random() * 0.35,
+      r: shape === 'orb' ? 2.0 + Math.random() * 3.0 : 2.2 + Math.random() * 3.4,
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.07,
+      vrot: (Math.random() - 0.5) * 0.05,
       tilt: Math.random() * Math.PI * 2,
-      vtilt: 0.07 + Math.random() * 0.08,
-      twinkle: 0.14 + Math.random() * 0.14,
+      vtilt: 0.06,
+      twinkle: 0.14 + Math.random() * 0.1,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.88,
+      alpha: stars === 5 ? 0.8 : 0.52,
       life: 0,
-      max: 145 + Math.random() * 90,
+      max: 140 + Math.random() * 80,
       color,
       shape,
     };
-  }
-
-  function renderDishSpecificParticles(dish, w, h, bonusCount = 0) {
-    const st = getStars(dish);
-    const tier = RARITY_COLOR[st] || RARITY_COLOR[3];
-    const cat = dish.category || '';
-    const src = dish.source_type || 'homemade';
-    let shapes = ['star', 'spark', 'orb', 'confetti'];
-    let cA = tier.main, cB = tier.alt;
-    if (src === 'perk') { shapes = ['heart', 'petal', 'orb', 'star']; cA = '#ff6b8b'; cB = '#ffd166'; }
-    else if (cat === '奶茶甜品') { shapes = ['orb', 'petal', 'star', 'confetti']; cA = '#ff9ff3'; cB = '#ffeaa7'; }
-    else if (cat === '深夜夜宵') { shapes = ['spark', 'orb', 'shard', 'star']; cA = '#ff7b29'; cB = '#ffd166'; }
-    else if (cat === '暖胃汤羹') { shapes = ['orb', 'ring', 'star']; cA = '#ffe5a8'; cB = '#7bed9f'; }
-    else if (src === 'takeout') { shapes = ['confetti', 'spark', 'orb', 'star']; cA = '#ffa502'; cB = '#5ed3ff'; }
-    activeParticles.push(...buildBurstParticles(w, h, cA, cB, 92 + bonusCount, shapes));
   }
 
   // ===== Live Particle Engine inside .gacha-hero =====
@@ -669,34 +689,34 @@
   }
 
   function seedHeroParticles(w, h) {
-    const palette = ['#d94668', '#f5b82e', '#ff8fab', '#c864ff', '#5ed3ff'];
-    heroOrbits = Array.from({ length: 16 }, (_, i) => ({
-      angle: (Math.PI * 2 * i) / 16,
-      speed: (i % 2 === 0 ? 1 : -1) * (0.012 + (i % 4) * 0.0045),
-      rx: 42 + (i % 5) * 14,
-      ry: 24 + (i % 4) * 12,
-      tilt: (i % 3 - 1) * 0.42,
-      r: 1.8 + (i % 3) * 1.1,
+    const palette = ['#d94668', '#b774f6', '#e3a6d8', '#c896ff'];
+    heroOrbits = Array.from({ length: 10 }, (_, i) => ({
+      angle: (Math.PI * 2 * i) / 10,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.011 + (i % 3) * 0.004),
+      rx: 46 + (i % 4) * 14,
+      ry: 24 + (i % 3) * 12,
+      tilt: (i % 3 - 1) * 0.36,
+      r: 1.6 + (i % 2) * 0.9,
       color: palette[i % palette.length],
       phase: i * 0.9,
       trail: [],
     }));
-    heroMotes = Array.from({ length: 34 }, (_, i) => ({
+    heroMotes = Array.from({ length: 20 }, (_, i) => ({
       x: Math.random() * w,
       y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.32,
-      vy: -(0.22 + Math.random() * 0.52),
-      r: 1.6 + Math.random() * 3.1,
+      vx: (Math.random() - 0.5) * 0.24,
+      vy: -(0.18 + Math.random() * 0.38),
+      r: 1.5 + Math.random() * 2.4,
       color: palette[i % palette.length],
-      shape: i % 5 === 0 ? 'star' : i % 7 === 0 ? 'petal' : 'orb',
+      shape: i % 5 === 0 ? 'star' : 'orb',
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.04,
+      vrot: (Math.random() - 0.5) * 0.03,
       tilt: Math.random() * Math.PI * 2,
-      vtilt: 0.05,
-      twinkle: 0.08 + Math.random() * 0.08,
+      vtilt: 0.04,
+      twinkle: 0.07 + Math.random() * 0.06,
       phase: Math.random() * Math.PI * 2,
       life: Math.floor(Math.random() * 100),
-      alpha: 0.42 + Math.random() * 0.45,
+      alpha: 0.28 + Math.random() * 0.28,
     }));
   }
 
@@ -706,27 +726,27 @@
     const rect = stage.getBoundingClientRect();
     const x = clientX != null ? clientX - rect.left : rect.width / 2;
     const y = clientY != null ? clientY - rect.top : 88;
-    const palette = ['#d94668', '#f5b82e', '#ff6b8b', '#c864ff', '#5ed3ff'];
-    for (let i = 0; i < 24; i++) {
-      const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.35;
-      const spd = 1.6 + Math.random() * 4.4;
+    const palette = ['#d94668', '#b774f6', '#e3a6d8', '#c896ff'];
+    for (let i = 0; i < 16; i++) {
+      const a = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.35;
+      const spd = 1.4 + Math.random() * 3.6;
       heroBursts.push({
         x,
         y,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 0.8,
-        g: 0.045,
+        vy: Math.sin(a) * spd - 0.6,
+        g: 0.04,
         drag: 0.95,
-        r: 2 + Math.random() * 3.2,
+        r: 1.8 + Math.random() * 2.6,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.2,
-        twinkle: 0.25,
+        vrot: (Math.random() - 0.5) * 0.16,
+        twinkle: 0.2,
         phase: i,
-        alpha: 0.95,
+        alpha: 0.78,
         life: 0,
-        max: 34 + Math.random() * 20,
+        max: 30 + Math.random() * 18,
         color: palette[i % palette.length],
-        shape: i % 3 === 0 ? 'star' : i % 2 === 0 ? 'spark' : 'orb',
+        shape: i % 3 === 0 ? 'star' : 'orb',
       });
     }
     if (!heroRunning) startHeroParticles();
@@ -931,29 +951,28 @@
         window.gsap.to('.gp-crystal', { scale: 2.8, opacity: 0, duration: 0.32, delay: 0.84, ease: 'power3.in' });
       }
     } else if (propType === 'portal') {
-      props.innerHTML = Array.from({ length: 5 }, (_, i) => `<div class="gp-gate-ring" style="--i:${i};border-color:${i % 2 ? colorB : colorA};box-shadow:0 0 30px ${i % 2 ? colorB : colorA}"></div>`).join('');
+      props.innerHTML = Array.from({ length: 5 }, (_, i) => `<div class="gp-gate-ring" style="--i:${i};border-color:${i % 2 ? colorB : colorA};box-shadow:0 0 28px ${i % 2 ? colorB : colorA}"></div>`).join('');
       if (window.gsap) {
         document.querySelectorAll('.gp-gate-ring').forEach((el, i) => {
-          window.gsap.fromTo(el, { scale: 0.08, rotation: i * 40, opacity: 0 }, { scale: 1.0 + i * 0.36, rotation: i * 40 + 260, opacity: 1, duration: 0.86, ease: 'elastic.out(1, 0.48)' });
+          window.gsap.fromTo(el, { scale: 0.08, rotation: i * 40, opacity: 0 }, { scale: 0.92 + i * 0.24, rotation: i * 40 + 220, opacity: 0.92, duration: 0.72, ease: 'elastic.out(1, 0.5)' });
+          window.gsap.to(el, { scale: 2.2, opacity: 0, duration: 0.36, delay: 0.88, ease: 'power3.in' });
         });
       }
     }
   }
 
-  function runCanvasEffect(effect, colorA, colorB, durationMs, onDone) {
+  // Subtle, calm draw choreography for non-5-star pulls (no flashy explosions)
+  function runSubtleDrawEffect(maxStar, colorA, colorB, durationMs, onDone) {
     const canvas = document.getElementById('gachaCanvas');
     if (!canvas) { onDone(); return; }
     const { ctx, w, h } = resizeCanvas(canvas);
     const start = performance.now();
-    activeParticles = [];
-    const { family, variant, shake } = effect;
-
-    // Pre-generate seeds for deterministic smooth motion
-    const seeds = Array.from({ length: 48 }, (_, i) => ({
-      a: (Math.PI * 2 * i) / 48 + Math.sin(i * 3.1) * 0.15,
-      r: 0.25 + ((i * 37) % 100) / 100,
-      spd: 0.6 + ((i * 19) % 100) / 80,
-      sz: 2 + (i % 6) * 1.4,
+    const dustCount = maxStar === 4 ? 22 : 12;
+    const motes = Array.from({ length: dustCount }, (_, i) => ({
+      ang: (Math.PI * 2 * i) / dustCount,
+      dist: 70 + (i % 4) * 38,
+      r: 1.8 + (i % 3) * 0.9,
+      phase: i * 0.7,
     }));
 
     function frame(now) {
@@ -961,24 +980,126 @@
       const t = Math.min(1, (now - start) / durationMs);
       const cx = w / 2, cy = h / 2;
 
-      // Subtle motion trail fade
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = 'rgba(8, 8, 12, 0.22)';
+      ctx.fillStyle = maxStar === 4 ? 'rgba(28, 16, 45, 0.28)' : 'rgba(19, 22, 42, 0.30)';
       ctx.fillRect(0, 0, w, h);
 
-      // Luminous additive layer (+100% visual punch)
       ctx.globalCompositeOperation = 'lighter';
 
-      // Background speed-lines burst accelerating toward climax
-      const speedAlpha = Math.max(0, (t - 0.15) * 0.45);
-      if (speedAlpha > 0) {
-        ctx.strokeStyle = t > 0.7 ? colorA : colorB;
-        ctx.globalAlpha = speedAlpha;
-        ctx.lineWidth = 1.5;
-        for (let i = 0; i < 18; i++) {
-          const a = (Math.PI * 2 * i) / 18 + t * (variant % 2 === 0 ? 1.5 : -1.5);
-          const inner = (1 - t * 0.65) * 90;
-          const outer = inner + 140 + t * 180;
+      // Soft arcing meteor(s)
+      const count = maxStar === 4 ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const lt = Math.max(0, Math.min(1, t / 0.72));
+        const sx = i === 0 ? w * 0.9 : w * 0.1;
+        const sy = i === 0 ? h * 0.12 : h * 0.2;
+        const mx = sx + (cx - sx) * Math.pow(lt, 1.35);
+        const my = sy + (cy - sy) * Math.pow(lt, 1.35);
+        if (lt > 0 && lt < 1) {
+          const tailX = mx + (sx - cx) * 0.24;
+          const tailY = my + (sy - cy) * 0.24;
+          const g = ctx.createLinearGradient(mx, my, tailX, tailY);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.35, i === 0 ? colorA : colorB);
+          g.addColorStop(1, 'transparent');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = maxStar === 4 ? 4.5 : 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+          drawParticle(ctx, { x: mx, y: my, r: maxStar === 4 ? 4.5 : 3.2, color: colorA, shape: 'orb', alpha: 0.92, life: 0 });
+        }
+      }
+
+      // Gentle converging stardust motes
+      motes.forEach((m, i) => {
+        const d = m.dist * (1 - t * 0.72);
+        const a = m.ang + t * 1.4;
+        drawParticle(ctx, {
+          x: cx + Math.cos(a) * d,
+          y: cy + Math.sin(a) * d,
+          r: m.r,
+          color: i % 2 === 0 ? colorA : colorB,
+          shape: maxStar === 4 && i % 4 === 0 ? 'star' : 'orb',
+          rot: a,
+          alpha: (1 - Math.abs(t - 0.55)) * 0.8,
+          life: t * 20,
+          twinkle: 0.15,
+          phase: m.phase,
+        });
+      });
+
+      // Soft expanding halo at climax
+      if (t > 0.58) {
+        const bt = (t - 0.58) / 0.42;
+        ctx.strokeStyle = colorA;
+        ctx.globalAlpha = (1 - bt) * (maxStar === 4 ? 0.72 : 0.48);
+        ctx.lineWidth = maxStar === 4 ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 + bt * (maxStar === 4 ? 170 : 120), 0, Math.PI * 2);
+        ctx.stroke();
+        if (maxStar === 4) {
+          ctx.strokeStyle = colorB;
+          ctx.globalAlpha = (1 - bt) * 0.46;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 10 + bt * 110, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const rad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 48 + bt * 96);
+        rad.addColorStop(0, '#ffffff');
+        rad.addColorStop(0.35, colorA);
+        rad.addColorStop(1, 'transparent');
+        ctx.fillStyle = rad;
+        ctx.globalAlpha = (1 - bt) * (maxStar === 4 ? 0.52 : 0.34);
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+      if (t < 1) rafId = requestAnimationFrame(frame);
+      else onDone();
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  // Grand purple-to-champagne-gold highlight draw effect strictly reserved for 5-star pulls
+  function runFiveStarDrawEffect(effect, onDone) {
+    const canvas = document.getElementById('gachaCanvas');
+    if (!canvas) { onDone(); return; }
+    const { ctx, w, h } = resizeCanvas(canvas);
+    const start = performance.now();
+    const durationMs = 1420;
+    activeParticles = [];
+    const purpleA = RARITY_COLOR[4].main;
+    const goldA = RARITY_COLOR[5].main;
+    const goldB = RARITY_COLOR[5].alt;
+
+    function frame(now) {
+      if (!animating) return;
+      const t = Math.min(1, (now - start) / durationMs);
+      const cx = w / 2, cy = h / 2;
+      const isGold = t >= 0.36;
+      const curA = isGold ? goldA : purpleA;
+      const curB = isGold ? goldB : RARITY_COLOR[4].alt;
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = isGold ? 'rgba(38, 25, 7, 0.22)' : 'rgba(28, 16, 45, 0.25)';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Converging speed lines once turned gold
+      if (isGold) {
+        const gt = (t - 0.36) / 0.64;
+        ctx.strokeStyle = goldA;
+        ctx.globalAlpha = Math.max(0, (1 - gt * 0.4) * 0.38);
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 16; i++) {
+          const a = (Math.PI * 2 * i) / 16 + gt * 0.9;
+          const inner = (1 - gt * 0.5) * 76;
+          const outer = inner + 120 + gt * 190;
           ctx.beginPath();
           ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
           ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
@@ -987,131 +1108,47 @@
         ctx.globalAlpha = 1;
       }
 
-      // Family-specific hero canvas choreography with 5 distinct variants each
-      if (family === 'celestial') {
-        const count = variant === 2 ? 12 : variant === 1 ? 2 : 1;
-        for (let i = 0; i < count; i++) {
-          const lt = Math.max(0, Math.min(1, (t - i * 0.04) / 0.66));
-          const sx = variant === 1 ? (i === 0 ? w * 0.05 : w * 0.95) : w * (0.98 - i * 0.07);
-          const sy = variant === 1 ? h * (0.1 + i * 0.8) : -40 - i * 18;
-          const mx = sx + (cx - sx) * Math.pow(lt, 1.55);
-          const my = sy + (cy - sy) * Math.pow(lt, 1.55);
-          if (lt > 0 && lt < 1) {
-            const g = ctx.createLinearGradient(mx, my, mx + (sx - cx) * 0.5, my + (sy - cy) * 0.5);
-            g.addColorStop(0, '#fff');
-            g.addColorStop(0.25, i % 2 ? colorB : colorA);
-            g.addColorStop(1, 'transparent');
-            ctx.strokeStyle = g;
-            ctx.lineWidth = variant === 2 ? 4 : 9;
-            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + (sx - cx) * 0.5, my + (sy - cy) * 0.5); ctx.stroke();
-            ctx.fillStyle = '#fff';
-            ctx.beginPath(); ctx.arc(mx, my, variant === 2 ? 5 : 10, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-      } else if (family === 'energy') {
-        if (variant === 2) {
-          // Thunder lightning arcs
-          for (let b = 0; b < 5; b++) {
-            ctx.strokeStyle = b % 2 ? '#fff' : colorA;
-            ctx.lineWidth = b === 0 ? 5 : 2.5;
-            ctx.beginPath();
-            let px = (w / 5) * b + w * 0.1, py = 0;
-            ctx.moveTo(px, py);
-            for (let s = 1; s <= 10; s++) {
-              px += (cx - px) * 0.25 + (Math.random() - 0.5) * 65;
-              py = (h * t * 1.15 * s) / 10;
-              ctx.lineTo(px, py);
-            }
-            ctx.stroke();
-          }
-        } else {
-          // High-impact slashes & beam cannons
-          const beams = variant + 2;
-          for (let i = 0; i < beams; i++) {
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(-0.45 + i * 0.65 + t * 0.4);
-            ctx.fillStyle = i % 2 ? colorA : colorB;
-            ctx.fillRect(-w, -6 - t * 24, w * 2, 12 + t * 48);
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(-w, -3, w * 2, 6);
-            ctx.restore();
-          }
-        }
-      } else if (family === 'romance') {
-        seeds.forEach((s, i) => {
-          const a = s.a + t * (variant === 0 ? 6 : 2.5) * (i % 2 ? 1 : -1);
-          const d = (variant === 2 ? Math.sin(t * Math.PI * 3) * 0.3 + 0.5 : 1 - t * 0.6) * s.r * Math.min(w, h) * 0.9;
-          drawParticle(ctx, {
-            x: cx + Math.cos(a) * d,
-            y: cy + Math.sin(a) * d,
-            r: s.sz * 1.4,
-            alpha: 0.9,
-            color: i % 3 === 0 ? '#fff' : i % 2 ? colorA : colorB,
-            shape: variant === 1 || variant === 2 ? 'heart' : 'star',
-          });
-        });
-      } else if (family === 'festival') {
-        const bursts = variant === 0 ? 3 : 2;
-        for (let b = 0; b < bursts; b++) {
-          const bt = Math.max(0, (t - b * 0.16) / 0.72);
-          if (bt <= 0) continue;
-          const bx = cx + (b - (bursts - 1) / 2) * 90;
-          const by = cy - (b % 2) * 70;
-          for (let i = 0; i < 36; i++) {
-            const a = (Math.PI * 2 * i) / 36 + b;
-            const d = bt * 240;
-            ctx.fillStyle = i % 3 === 0 ? '#fff' : i % 2 ? colorA : colorB;
-            ctx.beginPath();
-            ctx.arc(bx + Math.cos(a) * d, by + Math.sin(a) * d + bt * bt * 80, 4, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      } else {
-        // Energetic swirling orbital energy + prism shards
-        seeds.forEach((s, i) => {
-          const a = s.a + t * (2.5 + variant * 0.9) * (family === 'fluid' ? 1 : -1);
-          const d = (family === 'fluid' && variant === 2 ? (t < 0.7 ? 1 - t / 0.7 : (t - 0.7) * 3) : 0.35 + (1 - t) * 0.65) * s.r * Math.min(w, h) * 0.95;
-          drawParticle(ctx, {
-            x: cx + Math.cos(a) * d,
-            y: cy + Math.sin(a) * d,
-            r: s.sz * 1.15,
-            rot: a,
-            alpha: 0.92,
-            color: i % 3 === 0 ? '#fff' : i % 2 ? colorA : colorB,
-            shape: family === 'crystal' ? 'shard' : family === 'cyber' ? 'spark' : 'circle',
-            vx: Math.cos(a) * 6,
-            vy: Math.sin(a) * 6,
-          });
-        });
+      // Main comet / dual golden star arc
+      const lt = Math.min(1, t / 0.68);
+      for (let i = 0; i < (isGold ? 2 : 1); i++) {
+        const sx = i === 0 ? w * 0.95 : w * 0.05;
+        const sy = i === 0 ? -20 : h * 0.14;
+        const mx = sx + (cx - sx) * Math.pow(lt, 1.45);
+        const my = sy + (cy - sy) * Math.pow(lt, 1.45);
+        const g = ctx.createLinearGradient(mx, my, mx + (sx - cx) * 0.42, my + (sy - cy) * 0.42);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.28, i === 0 ? curA : curB);
+        g.addColorStop(1, 'transparent');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = isGold ? 7.5 : 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx + (sx - cx) * 0.42, my + (sy - cy) * 0.42);
+        ctx.stroke();
+        drawParticle(ctx, { x: mx, y: my, r: isGold ? 6.5 : 4.5, color: curA, shape: 'orb', alpha: 0.95, life: 0 });
       }
 
-      // Continuous luminous particle stream converging & bursting during draw
-      if (t < 0.72 && Math.random() < 0.92) {
-        const emitCount = t > 0.45 ? 4 : 2;
-        for (let e = 0; e < emitCount; e++) {
+      // Continuous converging energy particles
+      if (t < 0.78) {
+        const n = isGold ? 3 : 2;
+        for (let e = 0; e < n; e++) {
           const ang = Math.random() * Math.PI * 2;
-          const dist = Math.min(w, h) * (0.28 + Math.random() * 0.42);
-          const sx = cx + Math.cos(ang) * dist;
-          const sy = cy + Math.sin(ang) * dist;
-          const pull = 3.2 + Math.random() * 4.5;
+          const dist = Math.min(w, h) * (0.26 + Math.random() * 0.36);
+          const pull = isGold ? 4.4 : 2.8;
           activeParticles.push({
-            x: sx,
-            y: sy,
-            vx: -Math.cos(ang) * pull + (Math.random() - 0.5) * 1.4,
-            vy: -Math.sin(ang) * pull + (Math.random() - 0.5) * 1.4,
-            g: 0,
-            drag: 0.985,
-            r: 2 + Math.random() * 3.2,
+            x: cx + Math.cos(ang) * dist,
+            y: cy + Math.sin(ang) * dist,
+            vx: -Math.cos(ang) * pull,
+            vy: -Math.sin(ang) * pull,
             rot: ang,
-            vrot: 0.14,
-            twinkle: 0.25,
-            phase: ang,
-            alpha: 0.95,
+            vrot: 0.12,
+            alpha: 0.92,
             life: 0,
-            max: 28 + Math.random() * 18,
-            color: e % 2 === 0 ? colorA : colorB,
-            shape: e % 3 === 0 ? 'star' : 'spark',
+            max: 26 + Math.random() * 16,
+            color: e % 2 === 0 ? curA : curB,
+            shape: isGold ? (e % 3 === 0 ? 'star' : 'spark') : 'orb',
+            r: isGold ? 2.8 + Math.random() * 2.5 : 2 + Math.random() * 1.5,
           });
         }
       }
@@ -1126,24 +1163,23 @@
         if (p.life >= p.max) activeParticles.splice(i, 1);
       }
 
-      // Climax double shockwave ring + pillar
-      if (t > 0.56) {
-        const bt = (t - 0.56) / 0.44;
-        ctx.strokeStyle = colorA;
-        ctx.lineWidth = Math.max(1, (1 - bt) * 26 * shake);
-        ctx.beginPath(); ctx.arc(cx, cy, bt * Math.max(w, h) * 0.95, 0, Math.PI * 2); ctx.stroke();
+      // Golden climax double shockwave + radiant flare
+      if (t > 0.58) {
+        const bt = (t - 0.58) / 0.42;
+        ctx.strokeStyle = goldA;
+        ctx.lineWidth = Math.max(1, (1 - bt) * 20);
+        ctx.beginPath(); ctx.arc(cx, cy, bt * Math.max(w, h) * 0.88, 0, Math.PI * 2); ctx.stroke();
 
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1, (1 - bt) * 10);
-        ctx.beginPath(); ctx.arc(cx, cy, bt * Math.max(w, h) * 0.68, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = Math.max(1, (1 - bt) * 8);
+        ctx.beginPath(); ctx.arc(cx, cy, bt * Math.max(w, h) * 0.58, 0, Math.PI * 2); ctx.stroke();
 
-        // Central luminous flare
-        const rad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 120 + bt * 260);
+        const rad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 110 + bt * 240);
         rad.addColorStop(0, '#ffffff');
-        rad.addColorStop(0.35, colorA);
+        rad.addColorStop(0.32, goldA);
         rad.addColorStop(1, 'transparent');
         ctx.fillStyle = rad;
-        ctx.globalAlpha = (1 - bt * 0.6) * 0.85;
+        ctx.globalAlpha = (1 - bt * 0.55) * 0.82;
         ctx.fillRect(0, 0, w, h);
         ctx.globalAlpha = 1;
       }
@@ -1202,6 +1238,7 @@
   function showResults(results) {
     animating = false;
     clearTimeout(revealTimer);
+    clearResultTimers();
     cancelAnimationFrame(rafId);
 
     const props = document.getElementById('gachaProps');
@@ -1213,26 +1250,39 @@
     if (props) props.innerHTML = '';
     if (skipBtn) skipBtn.hidden = true;
 
-    const maxStar = Math.max(...results.map((r) => getStars(r.dish)));
+    const isSingle = results.length === 1;
+    // Sort 10-pull results ascending by rarity: 3★ -> 4★ -> 5★ finale
+    const ordered = isSingle
+      ? results.slice()
+      : results
+          .map((item, origIdx) => ({ item, origIdx, stars: getStars(item.dish) }))
+          .sort((a, b) => (a.stars !== b.stars ? a.stars - b.stars : a.origIdx - b.origIdx))
+          .map((x) => x.item);
+
+    const maxStar = Math.max(...ordered.map((r) => getStars(r.dish)));
     const tier = RARITY_COLOR[maxStar] || RARITY_COLOR[3];
-    const topDish = results.reduce((best, cur) => (getStars(cur.dish) >= getStars(best.dish) ? cur : best), results[0]).dish;
-    const topVibe = getDishVibe(topDish);
     const overlay = document.getElementById('gachaOverlay');
     if (overlay) {
-      overlay.style.background = `radial-gradient(circle at center, ${topVibe.bg}, #07070b)`;
+      overlay.style.background = `radial-gradient(circle at center, ${tier.bg}, #0a0912)`;
+    }
+    const effectBadge = document.getElementById('gachaEffectName');
+    if (effectBadge) {
+      effectBadge.textContent = tier.label;
+      effectBadge.style.color = tier.main;
     }
 
     if (flash) {
-      flash.style.background = `radial-gradient(circle, #ffffff, ${topVibe.c1})`;
+      flash.style.background = `radial-gradient(circle, #ffffff, ${tier.main})`;
+      const flashOpacity = maxStar === 5 ? 0.78 : maxStar === 4 ? 0.32 : 0.18;
       if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        window.gsap.fromTo(flash, { opacity: 0.92 }, { opacity: 0, duration: 0.55, ease: 'power4.out' });
+        window.gsap.fromTo(flash, { opacity: flashOpacity }, { opacity: 0, duration: maxStar === 5 ? 0.56 : 0.34, ease: 'power3.out' });
       }
     }
-    if (sunburst) sunburst.hidden = maxStar < 4;
+    // Sunburst rays strictly reserved for 5-star highlight pulls
+    if (sunburst) sunburst.hidden = maxStar < 5;
 
-    const isSingle = results.length === 1;
     wrap.className = isSingle ? 'gacha-cards-wrap is-single' : 'gacha-cards-wrap is-ten';
-    wrap.innerHTML = results
+    wrap.innerHTML = ordered
       .map(({ dish, isNew, beforeInfo, afterInfo, leveledUp }, idx) => {
         const st = getStars(dish);
         const lvCls = `lv-${Math.min(5, afterInfo.level)}`;
@@ -1243,13 +1293,13 @@
             ? '<span class="new-badge">NEW</span>'
             : '';
         return `
-        <button type="button" class="pull-card star-${st} ${lvCls} vibe-${vibe.key} ${isSingle ? 'is-hero' : ''}" data-dish-id="${esc(dish.id)}" data-vibe="${vibe.key}" data-idx="${idx}">
+        <button type="button" class="pull-card star-${st} ${lvCls} ${isSingle ? 'is-hero' : ''}" data-dish-id="${esc(dish.id)}" data-stars="${st}" data-idx="${idx}">
           ${badge}
           <span class="pull-lv-tag">Lv.${afterInfo.level}</span>
           <div class="pull-thumb">${window.LoveApp.dishCoverHtml(dish)}</div>
           <div class="pull-stars">${starsText(st)}</div>
           <div class="pull-name">${esc(dish.name)}</div>
-          <span class="vibe-stamp vibe-stamp--${vibe.key}">${vibe.stamp}</span>
+          <span class="vibe-stamp">${vibe.stamp}</span>
           <div class="card-xp-wrap">
             <div class="card-xp-track">
               <div class="card-xp-fill" data-from="${beforeInfo.ratio.toFixed(3)}" data-to="${afterInfo.ratio.toFixed(3)}" data-lvlup="${leveledUp ? '1' : '0'}"></div>
@@ -1269,43 +1319,105 @@
 
     resultBox.hidden = false;
 
-    // Distinct sound + haptics + dish-specific climax & persistent ambient particles
-    playDishSfx(topVibe.key, maxStar);
-    renderDishSpecificParticles(topDish, window.innerWidth, window.innerHeight, maxStar === 5 ? 110 : maxStar === 4 ? 55 : 25);
+    // Restrained uniform ambient particles (5★ gets richer gold highlight)
+    activeParticles = [];
+    if (maxStar === 5) {
+      activeParticles.push(...buildBurstParticles(window.innerWidth, window.innerHeight, RARITY_COLOR[5].main, RARITY_COLOR[5].alt, 48, ['star', 'confetti', 'orb']));
+    } else if (maxStar === 4) {
+      activeParticles.push(...buildBurstParticles(window.innerWidth, window.innerHeight, RARITY_COLOR[4].main, RARITY_COLOR[4].alt, 20, ['orb', 'star']));
+    }
     keepParticlesLoop('gachaCanvas', () => activeParticles, (id) => { rafId = id; }, {
-      vibeKey: topVibe.key,
+      vibeKey: 'uniform',
       stars: maxStar,
-      every: maxStar === 5 ? 3 : maxStar === 4 ? 5 : 7,
-      cap: maxStar === 5 ? 140 : 90,
+      every: maxStar === 5 ? 4 : maxStar === 4 ? 7 : 12,
+      cap: maxStar === 5 ? 78 : maxStar === 4 ? 40 : 22,
     });
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cardEls = Array.from(wrap.querySelectorAll('.pull-card'));
+
     if (window.gsap && !reduced) {
-      const amp = maxStar === 5 ? 12 : maxStar === 4 ? 8 : 5;
-      window.gsap.fromTo('#gachaResult', { x: -amp, y: amp * 0.4 }, { x: 0, y: 0, duration: 0.44, ease: 'elastic.out(2.5, 0.24)' });
-      // Animate every card with its own distinct physics signature!
-      wrap.querySelectorAll('.pull-card').forEach((card, i) => {
-        animateCardByVibe(card, card.dataset.vibe || 'homemade', isSingle, isSingle ? 0 : i * 0.05);
-      });
-      // Smoothly animate XP progress bars!
-      wrap.querySelectorAll('.card-xp-fill').forEach((bar, i) => {
-        const from = Number(bar.dataset.from || 0);
-        const to = Number(bar.dataset.to || 0);
-        const lvlUp = bar.dataset.lvlup === '1';
-        const delay = (isSingle ? 0.34 : 0.42 + i * 0.045);
-        if (lvlUp) {
-          const tl = window.gsap.timeline({ delay });
-          tl.fromTo(bar, { scaleX: from }, { scaleX: 1, duration: 0.36, ease: 'power2.out' })
-            .set(bar, { scaleX: 0 })
-            .to(bar, { scaleX: to, duration: 0.46, ease: 'power3.out' });
-        } else {
-          window.gsap.fromTo(bar, { scaleX: from }, { scaleX: to, duration: 0.62, delay, ease: 'power3.out' });
+      let cursor = 0;
+      let prevStar = 0;
+      let seen3 = false;
+      cardEls.forEach((card) => {
+        const st = Number(card.dataset.stars || 3);
+        if (prevStar && st > prevStar) {
+          cursor += st === 5 ? 0.34 : 0.20;
         }
+        const delay = cursor;
+        const bar = card.querySelector('.card-xp-fill');
+
+        if (st === 3) {
+          window.gsap.fromTo(
+            card,
+            { y: 14, scale: 0.94, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.24, delay, ease: 'power2.out' }
+          );
+          const first3 = !seen3;
+          seen3 = true;
+          resultTimers.push(setTimeout(() => {
+            if (document.getElementById('gachaOverlay')?.hidden) return;
+            playTierSfx(3, first3);
+          }, Math.round(delay * 1000)));
+          cursor += isSingle ? 0 : 0.055;
+        } else if (st === 4) {
+          window.gsap.fromTo(
+            card,
+            { y: 26, scale: 0.72, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.44, delay, ease: 'back.out(1.75)' }
+          );
+          resultTimers.push(setTimeout(() => {
+            if (document.getElementById('gachaOverlay')?.hidden) return;
+            card.classList.add('tier-flash-4');
+            const rect = card.getBoundingClientRect();
+            if (rect.width > 0) {
+              spawnBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, RARITY_COLOR[4].main, RARITY_COLOR[4].alt, 18, ['orb', 'star']);
+            }
+            playTierSfx(4, true);
+          }, Math.round(delay * 1000)));
+          cursor += isSingle ? 0 : 0.16;
+        } else {
+          window.gsap.fromTo(
+            card,
+            { scale: 1.55, rotationY: -180, y: -22, opacity: 0 },
+            { scale: 1, rotationY: 0, y: 0, opacity: 1, duration: 0.68, delay, ease: 'elastic.out(1, 0.56)' }
+          );
+          resultTimers.push(setTimeout(() => {
+            if (document.getElementById('gachaOverlay')?.hidden) return;
+            card.classList.add('tier-flash-5');
+            window.gsap.fromTo('#gachaResult', { x: -7, y: 4 }, { x: 0, y: 0, duration: 0.36, ease: 'elastic.out(2.2, 0.3)' });
+            const rect = card.getBoundingClientRect();
+            if (rect.width > 0) {
+              spawnBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, RARITY_COLOR[5].main, RARITY_COLOR[5].alt, 65, ['star', 'confetti', 'spark', 'orb']);
+            }
+            playTierSfx(5, true);
+          }, Math.round(delay * 1000)));
+          cursor += isSingle ? 0 : 0.36;
+        }
+
+        if (bar) {
+          const from = Number(bar.dataset.from || 0);
+          const to = Number(bar.dataset.to || 0);
+          const lvlUp = bar.dataset.lvlup === '1';
+          const barDelay = delay + 0.18;
+          if (lvlUp) {
+            const tl = window.gsap.timeline({ delay: barDelay });
+            tl.fromTo(bar, { scaleX: from }, { scaleX: 1, duration: 0.32, ease: 'power2.out' })
+              .set(bar, { scaleX: 0 })
+              .to(bar, { scaleX: to, duration: 0.42, ease: 'power3.out' });
+          } else {
+            window.gsap.fromTo(bar, { scaleX: from }, { scaleX: to, duration: 0.5, delay: barDelay, ease: 'power3.out' });
+          }
+        }
+        prevStar = st;
       });
     } else {
+      cardEls.forEach((card) => { card.style.opacity = '1'; });
       wrap.querySelectorAll('.card-xp-fill').forEach((bar) => {
         bar.style.transform = `scaleX(${bar.dataset.to || 0})`;
       });
+      playTierSfx(maxStar, true);
     }
 
     if (window.LGButtonGlass?.mountAll) window.LGButtonGlass.mountAll(resultBox);
@@ -1319,6 +1431,7 @@
     }
     if (!getMenu().length) return;
 
+    clearResultTimers();
     gState.bobo -= cost;
     lastPullCount = count;
 
@@ -1352,35 +1465,57 @@
 
     const maxStar = Math.max(...results.map((r) => getStars(r.dish)));
     const tier = RARITY_COLOR[maxStar] || RARITY_COLOR[3];
-    const effect = DRAW_EFFECTS[Math.floor(Math.random() * DRAW_EFFECTS.length)];
-    const colorA = hslAccent(tier.main, effect.hueShift);
-    const colorB = hslAccent(tier.alt, -effect.hueShift * 0.6);
-
     const overlay = document.getElementById('gachaOverlay');
     const resultBox = document.getElementById('gachaResult');
     const badge = document.getElementById('gachaEffectName');
     const skipBtn = document.getElementById('btnSkipGacha');
+    const props = document.getElementById('gachaProps');
 
-    overlay.style.background = `radial-gradient(circle at center, ${tier.bg}, #07070b)`;
+    if (props) props.innerHTML = '';
+    overlay.style.background = `radial-gradient(circle at center, ${tier.bg}, #0a0912)`;
     overlay.hidden = false;
     resultBox.hidden = true;
     if (skipBtn) skipBtn.hidden = false;
-    if (badge) {
-      badge.textContent = effect.name;
-      badge.style.color = colorA;
-    }
 
-    animating = true;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      revealTimer = setTimeout(() => showResults(results), 180);
-      return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (maxStar === 5) {
+      const goldProps = ['portal', 'crystal', 'tarot', 'cloche', 'giftbox'];
+      const chosenProp = goldProps[Math.floor(Math.random() * goldProps.length)];
+      const effect = DRAW_EFFECTS.find((e) => e.propType === chosenProp) || DRAW_EFFECTS[0];
+      if (badge) {
+        badge.textContent = `${tier.label} · ${effect.name}`;
+        badge.style.color = tier.main;
+      }
+      animating = true;
+      if (reduced) {
+        revealTimer = setTimeout(() => showResults(results), 180);
+        return;
+      }
+      // Hard safety fallback so rAF throttling in background tabs never freezes the reveal
+      revealTimer = setTimeout(() => {
+        if (animating) showResults(results);
+      }, 1750);
+      buildDomProp(chosenProp, tier.main, tier.alt);
+      runFiveStarDrawEffect(effect, () => showResults(results));
+    } else {
+      if (badge) {
+        badge.textContent = tier.label;
+        badge.style.color = tier.main;
+      }
+      animating = true;
+      if (reduced) {
+        revealTimer = setTimeout(() => showResults(results), 140);
+        return;
+      }
+      const dur = maxStar === 4 ? 880 : 680;
+      revealTimer = setTimeout(() => {
+        if (animating) showResults(results);
+      }, dur + 320);
+      runSubtleDrawEffect(maxStar, tier.main, tier.alt, dur, () => showResults(results));
     }
-
-    buildDomProp(effect.propType, colorA, colorB);
-    runCanvasEffect(effect, colorA, colorB, 1380, () => showResults(results));
   }
 
-  // ===== Collection Card Level-Unlocked Showcase =====
+  // ===== Collection Card Level-Unlocked Showcase (unified rarity palette) =====
   function playLevelShowcaseFx(dish, lv) {
     const overlay = document.getElementById('cardShowcaseOverlay');
     const titleEl = document.getElementById('showcaseLevelTitle');
@@ -1391,24 +1526,25 @@
     showcasePlayingLv = lv;
     const clampedLv = Math.min(5, lv);
     const titleName = SHOWCASE_TITLES[clampedLv] || SHOWCASE_TITLES[5];
-    if (titleEl) {
-      titleEl.textContent = `Lv.${lv} · ${titleName}`;
-      titleEl.style.color = clampedLv >= 5 ? '#ffd166' : clampedLv >= 3 ? '#ff8fab' : '#7ef9ff';
-    }
-
     const st = getStars(dish);
+    const tier = RARITY_COLOR[st] || RARITY_COLOR[3];
     const vibe = getDishVibe(dish);
     const entry = gState.collection[dish.id] || { count: 1 };
     const info = getLevelInfo(entry.count);
 
-    overlay.style.background = `radial-gradient(circle at center, ${vibe.bg}, #07070b)`;
+    if (titleEl) {
+      titleEl.textContent = `Lv.${lv} · ${titleName}`;
+      titleEl.style.color = tier.main;
+    }
+
+    overlay.style.background = `radial-gradient(circle at center, ${tier.bg}, #0a0912)`;
     host.innerHTML = `
-      <div class="showcase-card star-${st} lv-${clampedLv} vibe-${vibe.key}">
+      <div class="showcase-card star-${st} lv-${clampedLv}">
         <span class="pull-lv-tag">Lv.${info.level}</span>
         <div class="pull-thumb">${window.LoveApp.dishCoverHtml(dish)}</div>
         <div class="pull-stars">${starsText(st)}</div>
         <div class="pull-name">${esc(dish.name)}</div>
-        <span class="vibe-stamp vibe-stamp--${vibe.key}">${vibe.stamp}</span>
+        <span class="vibe-stamp">${vibe.stamp}</span>
         <div class="card-xp-wrap">
           <div class="card-xp-track"><div class="card-xp-fill" style="transform:scaleX(${info.ratio.toFixed(3)})"></div></div>
           <span class="card-xp-text">${info.current}/${info.need}</span>
@@ -1422,29 +1558,25 @@
     cancelAnimationFrame(showcaseRaf);
     const canvas = document.getElementById('showcaseCanvas');
     const { w, h } = resizeCanvas(canvas);
-    const particleCounts = [32, 64, 108, 156, 210, 270];
-    const shapesByLv = [
-      ['orb', 'star'],
-      ['orb', 'star', 'petal'],
-      ['shard', 'star', 'spark', 'confetti'],
-      ['star', 'spark', 'orb', 'ring'],
-      ['heart', 'star', 'confetti', 'spark', 'orb'],
-      ['heart', 'star', 'petal', 'confetti', 'spark', 'orb', 'ring'],
-    ];
-    const vibeShapes = vibe.key === 'perk' ? ['heart', ...shapesByLv[clampedLv]] : shapesByLv[clampedLv];
-    showcaseParticles = buildBurstParticles(w, h, vibe.c1, vibe.c2, particleCounts[clampedLv], vibeShapes);
+    const particleCounts = [16, 28, 44, 62, 82, 108];
+    const shapes = st === 5 ? ['star', 'confetti', 'orb'] : ['orb', 'star'];
+    showcaseParticles = buildBurstParticles(w, h, tier.main, tier.alt, particleCounts[clampedLv], shapes);
     keepParticlesLoop('showcaseCanvas', () => showcaseParticles, (id) => { showcaseRaf = id; }, {
-      vibeKey: vibe.key,
+      vibeKey: 'uniform',
       stars: st,
-      every: Math.max(2, 7 - clampedLv),
-      cap: 70 + clampedLv * 20,
+      every: Math.max(5, 11 - clampedLv),
+      cap: 30 + clampedLv * 12,
     });
-    playDishSfx(vibe.key, st);
+    playTierSfx(st, true);
 
     if (flash && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      flash.style.background = `radial-gradient(circle, #fff, ${vibe.c1})`;
-      window.gsap.fromTo(flash, { opacity: 0.25 + clampedLv * 0.13 }, { opacity: 0, duration: 0.5, ease: 'power3.out' });
-      animateCardByVibe(host.querySelector('.showcase-card'), vibe.key, true, 0);
+      flash.style.background = `radial-gradient(circle, #fff, ${tier.main})`;
+      window.gsap.fromTo(flash, { opacity: st === 5 ? 0.55 : 0.25 }, { opacity: 0, duration: 0.42, ease: 'power3.out' });
+      window.gsap.fromTo(
+        host.querySelector('.showcase-card'),
+        { scale: st === 5 ? 1.28 : 0.88, y: 18, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: st === 5 ? 0.56 : 0.36, ease: st === 5 ? 'elastic.out(1, 0.55)' : 'back.out(1.6)' }
+      );
     }
   }
 
@@ -1480,6 +1612,7 @@
   function closeOverlay() {
     animating = false;
     clearTimeout(revealTimer);
+    clearResultTimers();
     cancelAnimationFrame(rafId);
     activeParticles = [];
     const overlay = document.getElementById('gachaOverlay');
