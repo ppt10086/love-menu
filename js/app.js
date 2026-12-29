@@ -108,22 +108,24 @@
     return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  function plateSvg(sourceType) {
-    if (sourceType === 'takeout') {
-      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg>`;
-    }
-    if (sourceType === 'perk') {
-      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>`;
-    }
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M6 12a6 6 0 0 1 12 0"/><path d="M3 16h18"/><path d="M7 19h10"/></svg>`;
-  }
+  const { tile } = window.MenuArt;
+  const categoryArt = [30, 28, 31, 32, 33, 34, 35, 27];
+  // Bind by name so edits and cloud reordering cannot attach the wrong dish.
+  const dishArt = new Map([
+    '招牌番茄炒蛋', '可乐鸡翅（收汁版）', '招牌麻辣烫（加麻酱）', '蛋包饭', '可乐鸡翅', '蒜蓉油麦菜',
+    '红烧排骨', '滑蛋牛肉饭', '番茄肥牛锅', '玉米排骨汤', '紫菜蛋花汤', '菌菇豆腐汤',
+    '招牌麻辣烫', '脆皮炸鸡双拼', '鲜肉小笼包', '酸菜鱼单人餐', '现烤牛肉披萨', '广式烧腊双拼饭',
+    '芋泥波波奶茶', '杨枝甘露', '抹茶生巧巴斯克', '草莓大福', '炭烤羊肉串拼盘', '葱油拌面加煎蛋',
+    '芝士火鸡面', '15分钟肩颈按摩', '今晚一起看电影', '无条件抱抱一次',
+  ].map((name, i) => [name, i]));
+  dishArt.set('番茄炒蛋', 0);
 
   function dishCoverHtml(dish) {
     if (dish.image_url) {
       return `<img src="${esc(dish.image_url)}" alt="${esc(dish.name)}" loading="lazy" />`;
     }
-    const cls = dish.source_type === 'takeout' ? 'tone-takeout' : dish.source_type === 'perk' ? 'tone-perk' : 'tone-homemade';
-    return `<div class="dish-plate ${cls}">${plateSvg(dish.source_type)}</div>`;
+    const fallback = dish.source_type === 'takeout' ? 33 : dish.source_type === 'perk' ? 27 : 28;
+    return tile('food', dishArt.get(dish.name) ?? fallback);
   }
 
   function getDishStarsSafe(dish) {
@@ -164,11 +166,12 @@
     if (!rail) return;
     const cats = ['全部', ...(window.MENU_CATEGORIES || [])];
     rail.innerHTML = cats
-      .map((cat) => {
+      .map((cat, index) => {
         const active = state.activeCategory === cat;
         const cartQty = cat === '全部' ? 0 : getCategoryCartQty(cat);
         return `
         <button type="button" class="cat-rail-btn ${active ? 'is-active' : ''}" data-cat="${esc(cat)}" aria-pressed="${active ? 'true' : 'false'}">
+          ${tile('food', categoryArt[index] ?? 30)}
           <span class="cat-rail-label">${esc(cat)}</span>
           ${cartQty > 0 ? `<span class="cat-rail-badge">${cartQty}</span>` : ''}
         </button>`;
@@ -216,7 +219,7 @@
     if (!filtered.length) {
       feed.innerHTML = `
         <div class="empty-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          ${tile('cats', 15)}
           <div>没有找到菜品</div>
         </div>`;
       return;
@@ -387,7 +390,7 @@
     const list = document.getElementById('cartItemsList');
     if (!list) return;
     if (!state.cart.length) {
-      list.innerHTML = `<div class="empty-box">餐篮是空的</div>`;
+      list.innerHTML = `<div class="empty-box">${tile('cats', 16)}餐篮是空的</div>`;
       return;
     }
     list.innerHTML = state.cart
@@ -542,7 +545,7 @@
     if (!filteredOrders.length) {
       list.innerHTML = `
         <div class="empty-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>
+          ${tile('cats', 5)}
           <div>${state.orders.length ? '当前筛选下暂无订单' : '暂无订单'}</div>
         </div>`;
       return;
@@ -626,7 +629,7 @@
     if (!filteredWishes.length) {
       list.innerHTML = `
         <div class="empty-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+          ${tile('cats', 14)}
           <div>${state.wishes.length ? '当前筛选下暂无心愿' : '暂无心愿'}</div>
         </div>`;
       return;
@@ -750,7 +753,7 @@
     if (!filtered.length) {
       list.innerHTML = `
         <div class="empty-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          ${tile('cats', 19)}
           <div>${state.kitchenOrderFilter === 'active' ? '当前没有待处理订单' : '暂无订单'}</div>
         </div>`;
       return;
@@ -839,7 +842,7 @@
     if (!box) return;
     const list = state.menu.filter((d) => state.kitchenMenuCat === '全部' || d.category === state.kitchenMenuCat);
     if (!list.length) {
-      box.innerHTML = `<div class="empty-box">该分类暂无菜品</div>`;
+      box.innerHTML = `<div class="empty-box">${tile('cats', 15)}该分类暂无菜品</div>`;
       return;
     }
 
@@ -918,7 +921,7 @@
     if (!list) return;
 
     if (!state.wishes.length) {
-      list.innerHTML = `<div class="empty-box">暂无对象心愿</div>`;
+      list.innerHTML = `<div class="empty-box">${tile('cats', 14)}暂无对象心愿</div>`;
       return;
     }
 
@@ -1029,7 +1032,7 @@
     if (preview) {
       preview.innerHTML = state.editDishPhotoUrl
         ? `<img src="${esc(state.editDishPhotoUrl)}" alt="" />`
-        : `<div class="dish-plate tone-${esc(state.editDishSource)}">${plateSvg(state.editDishSource)}</div>`;
+        : dishCoverHtml({ name: state.menu.find(d => d.id === state.editingDishId)?.name, source_type: state.editDishSource });
     }
     if (clearBtn) clearBtn.hidden = !state.editDishPhotoUrl;
     if (text) text.textContent = state.editDishPhotoUrl ? '更换照片' : '选照片';
@@ -1257,6 +1260,7 @@
   function enterKitchenMode({ persistDefault = true } = {}) {
     state.appMode = 'kitchen';
     document.body.classList.add('is-kitchen-mode');
+    window.MenuArt.decorate('kitchen');
     const shell = document.getElementById('kitchenShell');
     if (shell) shell.hidden = false;
     window.LoveGacha?.onLeave?.();
@@ -1290,6 +1294,7 @@
   function exitKitchenMode() {
     state.appMode = 'customer';
     document.body.classList.remove('is-kitchen-mode');
+    window.MenuArt.decorate(state.tab);
     const shell = document.getElementById('kitchenShell');
     if (shell) shell.hidden = true;
     stopKitchenPolling();
@@ -1503,6 +1508,7 @@
   function switchTab(nextTab) {
     const prevTab = state.tab;
     state.tab = nextTab;
+    window.MenuArt.decorate(nextTab);
     document.querySelectorAll('.tab-view').forEach((v) => {
       v.classList.toggle('is-active', v.dataset.view === nextTab);
     });
@@ -1532,7 +1538,7 @@
     document.body.dataset.theme = t;
     localStorage.setItem(KEYS.theme, t);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = t === 'dark' ? '#3a3a3e' : '#e8e8ed';
+    if (meta) meta.content = t === 'dark' ? '#3a3a3e' : '#fbf3eb';
     syncCapsuleActive('themeCapsule', t);
     syncCapsuleActive('kitchenThemeCapsule', t);
     requestAnimationFrame(() => window.LGCrystal?.refreshAll?.());

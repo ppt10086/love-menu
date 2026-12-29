@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#e8e8ed" />
+  <meta name="theme-color" content="#fbf3eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>点餐</title>
+  <title>推推美食</title>
 
   <!-- 1. LGCrystal Core Engine -->
   <script src="./assets/lg/lg-crystal-core.js"></script>
@@ -24,13 +24,23 @@
   <script src="./assets/lg/lg-rating-glass.js"></script>
   <script src="./assets/lg/lg-picker-glass.js"></script>
 
-  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./css/app.css?v=paint1" />
 </head>
 <body data-theme="light">
   <!-- Dynamic Context-Aware Liquid-Glass Sidebar -->
   <aside id="catSidebar" data-lg-sidebar aria-label="页面侧边栏"></aside>
 
+  <dialog id="stickerBook" aria-labelledby="bookTitle">
+    <div class="book-head">
+      <h2 id="bookTitle">首页贴纸<small id="paintCount"></small></h2>
+      <button id="closeBook" type="button" aria-label="关闭贴纸册">×</button>
+    </div>
+    <div id="stickerTabs" aria-label="贴纸分类" role="group"></div>
+    <div id="stickerGrid" aria-label="选择首页贴纸" role="group"></div>
+  </dialog>
+
   <div class="app-stage">
+    <div class="table-art" aria-hidden="true"></div>
     <div class="phone-frame" id="appRoot">
       <!-- Top Floating Liquid-Glass Navbar: Sidebar button + Search bar only -->
       <header class="app-navbar" data-lg-navbar>
@@ -42,6 +52,11 @@
 
       <!-- Tab 1: Menu (with embedded category sidebar) -->
       <main class="tab-view is-active" id="view-menu" data-view="menu">
+        <button id="coverButton" type="button" aria-haspopup="dialog" aria-controls="stickerBook">
+          <span id="coverArt"></span>
+          <strong>推推美食</strong>
+          <span class="swap-art">换贴纸 <span aria-hidden="true">↗</span></span>
+        </button>
         <div class="menu-layout">
           <nav class="menu-cat-rail" id="menuCatRail" aria-label="菜品分类"></nav>
           <section class="dish-feed" id="dishFeed" aria-label="菜品列表"></section>
@@ -52,7 +67,7 @@
       <main class="tab-view" id="view-orders" data-view="orders">
         <div class="page-pad">
           <div class="page-head">
-            <h1 class="page-title">订单</h1>
+            <h1 class="page-title"><i data-paint="cats-6"></i>订单</h1>
             <span data-lg-badge data-tone="neutral" id="orderCountBadge">0</span>
           </div>
           <div id="ordersList" class="stack-list"></div>
@@ -63,7 +78,7 @@
       <main class="tab-view" id="view-gacha" data-view="gacha">
         <div class="page-pad gacha-page">
           <div class="page-head">
-            <h1 class="page-title">祈愿</h1>
+            <h1 class="page-title"><i data-paint="cats-34"></i>祈愿</h1>
             <div class="bobo-bar">
               <span class="bobo-pill" id="boboBalance">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
@@ -110,7 +125,7 @@
       <main class="tab-view" id="view-wishes" data-view="wishes">
         <div class="page-pad">
           <div class="page-head">
-            <h1 class="page-title">心愿单</h1>
+            <h1 class="page-title"><i data-paint="cats-13"></i>心愿单</h1>
             <span data-lg-badge data-tone="accent" id="wishCountBadge">0</span>
           </div>
 
@@ -133,7 +148,7 @@
       <main class="tab-view" id="view-settings" data-view="settings">
         <div class="page-pad">
           <div class="page-head">
-            <h1 class="page-title">设置</h1>
+            <h1 class="page-title"><i data-paint="cats-17"></i>设置</h1>
           </div>
 
           <!-- 1. Theme -->
@@ -177,9 +192,7 @@
       <div class="kitchen-shell" id="kitchenShell" hidden>
         <header class="kitchen-navbar" data-lg-navbar>
           <div class="kitchen-nav-left">
-            <span class="kitchen-chef-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.8V19h12v-5.2"/><path d="M7 13a4 4 0 0 1-.8-7.9A5 5 0 0 1 16 4a4 4 0 0 1 1 7.9V13"/><path d="M6 16h12"/></svg>
-            </span>
+            <span class="kitchen-chef-mark" data-paint="food-28" aria-hidden="true"></span>
             <strong class="kitchen-nav-title">后厨</strong>
             <span data-lg-badge data-tone="warning" id="kitchenPendingBadge">0</span>
           </div>
@@ -196,15 +209,15 @@
           <div class="page-pad kitchen-pad">
             <div class="kitchen-stats-row">
               <div class="kstat-card is-pending">
-                <strong id="kStatPending">0</strong>
+                <i data-paint="cats-6"></i><strong id="kStatPending">0</strong>
                 <span>待接单</span>
               </div>
               <div class="kstat-card is-cooking">
-                <strong id="kStatCooking">0</strong>
+                <i data-paint="cats-28"></i><strong id="kStatCooking">0</strong>
                 <span>备菜中</span>
               </div>
               <div class="kstat-card is-served">
-                <strong id="kStatServed">0</strong>
+                <i data-paint="cats-2"></i><strong id="kStatServed">0</strong>
                 <span>已上菜</span>
               </div>
             </div>
@@ -531,7 +544,8 @@
   <script src="./js/config.js"></script>
   <script src="./js/supabase-client.js"></script>
   <script src="./js/menu-data.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/stickers.js"></script>
+  <script src="./js/app.js?v=paint1"></script>
   <script src="./js/gacha.js"></script>
 </body>
 </html>
