@@ -937,10 +937,6 @@ body.has-cart .dish-feed {
   font-variant-numeric: tabular-nums;
 }
 
-.bobo-pill svg {
-  width: 14px;
-  height: 14px;
-}
 
 .bobo-add-btn {
   height: 30px;
@@ -976,59 +972,6 @@ body.has-cart .dish-feed {
 .gacha-hero > :not(.gacha-hero-canvas) {
   position: relative;
   z-index: 2;
-}
-
-.gacha-emblem {
-  position: relative;
-  width: 126px;
-  height: 126px;
-  display: grid;
-  place-items: center;
-}
-
-.gacha-core-aura {
-  position: absolute;
-  inset: 14px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(183, 116, 246, 0.30) 0%, rgba(217, 70, 104, 0.24) 48%, transparent 74%);
-  filter: blur(8px);
-  animation: auraBreath 3.6s ease-in-out infinite alternate;
-}
-
-@keyframes auraBreath {
-  from { transform: scale(0.88); opacity: 0.72; }
-  to { transform: scale(1.16); opacity: 1; }
-}
-
-.gacha-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--accent-soft);
-}
-
-.gacha-ring.r1 {
-  inset: 4px;
-  border-color: var(--lg-accent);
-  opacity: 0.42;
-  animation: gachaSpin 14s linear infinite;
-  border-style: dashed;
-}
-
-.gacha-ring.r2 {
-  inset: 18px;
-  border-color: var(--lg-accent);
-  opacity: 0.28;
-  animation: gachaSpin 9s linear infinite reverse;
-}
-
-.gacha-star-icon {
-  position: relative;
-  z-index: 2;
-  width: 48px;
-  height: 48px;
-  color: var(--lg-accent);
-  filter: drop-shadow(0 0 12px rgba(183, 116, 246, 0.44)) drop-shadow(0 4px 14px rgba(217, 70, 104, 0.36));
 }
 
 @keyframes gachaSpin {
@@ -1152,17 +1095,6 @@ body.has-cart .dish-feed {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.locked-thumb {
-  background: var(--track-bg);
-  color: var(--ink);
-  opacity: 0.5;
-}
-
-.locked-thumb svg {
-  width: 24px;
-  height: 24px;
 }
 
 .col-stars {
@@ -1985,9 +1917,9 @@ body.has-cart .dish-feed {
 /* Escalating Level Card Auras */
 .col-card.lv-1, .pull-card.lv-1, .showcase-card.lv-1 { box-shadow: 0 0 10px rgba(74, 168, 255, 0.35); }
 .col-card.lv-2, .pull-card.lv-2, .showcase-card.lv-2 { box-shadow: 0 0 16px rgba(200, 100, 255, 0.48); }
-.col-card.lv-3, .pull-card.lv-3, .showcase-card.lv-3 { box-shadow: 0 0 22px rgba(245, 184, 46, 0.56); border-color: #f5b82e !important; }
-.col-card.lv-4, .pull-card.lv-4, .showcase-card.lv-4 { box-shadow: 0 0 28px rgba(255, 107, 139, 0.65), 0 0 14px rgba(245, 184, 46, 0.5); border-color: #ff6b8b !important; }
-.col-card.lv-5, .pull-card.lv-5, .showcase-card.lv-5 {
+.col-card.star-5.lv-3, .pull-card.star-5.lv-3, .showcase-card.star-5.lv-3 { box-shadow: 0 0 22px rgba(245, 184, 46, 0.56); border-color: #f5b82e !important; }
+.col-card.star-5.lv-4, .pull-card.star-5.lv-4, .showcase-card.star-5.lv-4 { box-shadow: 0 0 28px rgba(255, 107, 139, 0.65), 0 0 14px rgba(245, 184, 46, 0.5); border-color: #ff6b8b !important; }
+.col-card.star-5.lv-5, .pull-card.star-5.lv-5, .showcase-card.star-5.lv-5 {
   border-color: #ffd166 !important;
   box-shadow: 0 0 34px rgba(245, 184, 46, 0.8), 0 0 18px rgba(255, 107, 139, 0.65);
   animation: holoPulse 2.4s ease-in-out infinite alternate;
@@ -2785,10 +2717,16 @@ body[data-theme="dark"] .k-star-tag {
 }
 
 /* Illustrated menu and removable cover sticker */
+.paint[data-art="food"] { --art: url("../assets/stickers/food.webp?v=food3"); }
+.paint[data-art="chinese"] { --art: url("../assets/stickers/chinese.webp?v=food3"); }
+.paint[data-art="sweet"] { --art: url("../assets/stickers/sweet.webp?v=food3"); }
+.paint[data-art="fruit"] { --art: url("../assets/stickers/fruit.webp?v=food3"); }
 .paint {
   display: block;
   width: 100%;
   aspect-ratio: 1;
+  background-image: var(--art);
+  background-position: var(--art-pos);
   background-size: 600% 600%;
   background-repeat: no-repeat;
   pointer-events: none;
@@ -2904,9 +2842,9 @@ html:has(#stickerBook[open]) { overflow: hidden; }
 .book-head small { margin-left: 8px; font-size: 12px; font-weight: 500; }
 .book-head h2 { margin: 0; font-size: 18px; }
 #closeBook { width: 40px; height: 40px; font-size: 24px; }
-#stickerTabs, #stickerGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-#stickerTabs button { min-height: 40px; font-size: 13px; font-weight: 600; }
-#stickerGrid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
+#stickerTabs { display: flex; }
+#stickerTabs button { flex: 1; min-height: 40px; font-size: 13px; font-weight: 600; }
+#stickerGrid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
 #stickerGrid button { aspect-ratio: 1; }
 #stickerBook button:hover { background: var(--track-bg); }
 #stickerBook button[aria-pressed=true] { background: var(--lg-sh-pill-bg); color: var(--lg-accent); }

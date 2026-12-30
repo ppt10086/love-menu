@@ -109,7 +109,7 @@
   }
 
   const { tile } = window.MenuArt;
-  const categoryArt = [30, 28, 31, 32, 33, 34, 35, 27];
+  const categoryArt = [28, 6, 0, 32, 13, 34, 22, 27];
   // Bind by name so edits and cloud reordering cannot attach the wrong dish.
   const dishArt = new Map([
     '招牌番茄炒蛋', '可乐鸡翅（收汁版）', '招牌麻辣烫（加麻酱）', '蛋包饭', '可乐鸡翅', '蒜蓉油麦菜',
@@ -124,7 +124,7 @@
     if (dish.image_url) {
       return `<img src="${esc(dish.image_url)}" alt="${esc(dish.name)}" loading="lazy" />`;
     }
-    const fallback = dish.source_type === 'takeout' ? 33 : dish.source_type === 'perk' ? 27 : 28;
+    const fallback = dish.source_type === 'takeout' ? 13 : dish.source_type === 'perk' ? 27 : 28;
     return tile('food', dishArt.get(dish.name) ?? fallback);
   }
 
@@ -219,7 +219,7 @@
     if (!filtered.length) {
       feed.innerHTML = `
         <div class="empty-box">
-          ${tile('cats', 15)}
+          ${tile('food', 14)}
           <div>没有找到菜品</div>
         </div>`;
       return;
@@ -390,7 +390,7 @@
     const list = document.getElementById('cartItemsList');
     if (!list) return;
     if (!state.cart.length) {
-      list.innerHTML = `<div class="empty-box">${tile('cats', 16)}餐篮是空的</div>`;
+      list.innerHTML = `<div class="empty-box">${tile('sweet', 0)}餐篮是空的</div>`;
       return;
     }
     list.innerHTML = state.cart
@@ -545,7 +545,7 @@
     if (!filteredOrders.length) {
       list.innerHTML = `
         <div class="empty-box">
-          ${tile('cats', 5)}
+          ${tile('food', 3)}
           <div>${state.orders.length ? '当前筛选下暂无订单' : '暂无订单'}</div>
         </div>`;
       return;
@@ -629,7 +629,7 @@
     if (!filteredWishes.length) {
       list.innerHTML = `
         <div class="empty-box">
-          ${tile('cats', 14)}
+          ${tile('sweet', 3)}
           <div>${state.wishes.length ? '当前筛选下暂无心愿' : '暂无心愿'}</div>
         </div>`;
       return;
@@ -753,7 +753,7 @@
     if (!filtered.length) {
       list.innerHTML = `
         <div class="empty-box">
-          ${tile('cats', 19)}
+          ${tile('food', 32)}
           <div>${state.kitchenOrderFilter === 'active' ? '当前没有待处理订单' : '暂无订单'}</div>
         </div>`;
       return;
@@ -842,7 +842,7 @@
     if (!box) return;
     const list = state.menu.filter((d) => state.kitchenMenuCat === '全部' || d.category === state.kitchenMenuCat);
     if (!list.length) {
-      box.innerHTML = `<div class="empty-box">${tile('cats', 15)}该分类暂无菜品</div>`;
+      box.innerHTML = `<div class="empty-box">${tile('chinese', 0)}该分类暂无菜品</div>`;
       return;
     }
 
@@ -921,7 +921,7 @@
     if (!list) return;
 
     if (!state.wishes.length) {
-      list.innerHTML = `<div class="empty-box">${tile('cats', 14)}暂无对象心愿</div>`;
+      list.innerHTML = `<div class="empty-box">${tile('sweet', 3)}暂无对象心愿</div>`;
       return;
     }
 

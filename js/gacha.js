@@ -433,7 +433,7 @@
         return `
         <div class="col-card is-locked star-${st}">
           <div class="col-thumb locked-thumb">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <img class="wish-art gift" src="./assets/wish/gift.webp" alt="" draggable="false" /><span class="lock-label">未解锁</span>
           </div>
           <div class="col-stars">${starsText(st)}</div>
           <div class="col-name">${esc(d.name)}</div>
@@ -689,13 +689,13 @@
   }
 
   function seedHeroParticles(w, h) {
-    const palette = ['#d94668', '#b774f6', '#e3a6d8', '#c896ff'];
+    const palette = ['#9373e3', '#b774f6', '#c39ee8', '#a591f3'];
     heroOrbits = Array.from({ length: 10 }, (_, i) => ({
       angle: (Math.PI * 2 * i) / 10,
       speed: (i % 2 === 0 ? 1 : -1) * (0.011 + (i % 3) * 0.004),
-      rx: 46 + (i % 4) * 14,
-      ry: 24 + (i % 3) * 12,
-      tilt: (i % 3 - 1) * 0.36,
+      rx: 0.93 + (i % 4) * 0.04,
+      ry: 0.94 + (i % 3) * 0.05,
+      tilt: (i % 3 - 1) * 0.08,
       r: 1.6 + (i % 2) * 0.9,
       color: palette[i % palette.length],
       phase: i * 0.9,
@@ -774,13 +774,15 @@
       // Anchor orbital ring center around the star emblem
       const emblem = document.getElementById('gachaEmblem');
       const stage = document.getElementById('gachaHeroStage');
-      let cx = w / 2, cy = 88;
+      let cx = w / 2, cy = 88, radiusX = 100, radiusY = 56;
       if (emblem && stage) {
         const er = emblem.getBoundingClientRect();
         const sr = stage.getBoundingClientRect();
         if (er.width > 0) {
           cx = er.left - sr.left + er.width / 2;
           cy = er.top - sr.top + er.height / 2;
+          radiusX = er.width * 0.51;
+          radiusY = er.height * 0.50;
         }
       }
 
@@ -804,8 +806,8 @@
       for (let i = 0; i < heroOrbits.length; i++) {
         const o = heroOrbits[i];
         o.angle += o.speed;
-        const lx = Math.cos(o.angle) * o.rx;
-        const ly = Math.sin(o.angle) * o.ry;
+        const lx = Math.cos(o.angle) * o.rx * radiusX;
+        const ly = Math.sin(o.angle) * o.ry * radiusY;
         const cosT = Math.cos(o.tilt), sinT = Math.sin(o.tilt);
         const px = cx + lx * cosT - ly * sinT;
         const py = cy + lx * sinT + ly * cosT;
