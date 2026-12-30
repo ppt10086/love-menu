@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#fbf3eb" />
+  <meta name="theme-color" content="#e8e8ed" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>推推美食</title>
 
@@ -24,23 +24,13 @@
   <script src="./assets/lg/lg-rating-glass.js"></script>
   <script src="./assets/lg/lg-picker-glass.js"></script>
 
-  <link rel="stylesheet" href="./css/app.css?v=food3" />
-  <link rel="stylesheet" href="./css/laminate.css?v=food3" />
+  <link rel="stylesheet" href="./css/app.css?v=glass4" />
 </head>
 <body data-theme="light">
-  <!-- Expand only opaque pixels to form a continuous die-cut rim. -->
-  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
-    <filter id="sticker-cut" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="2" />
-      <feComponentTransfer><feFuncA type="linear" slope="12" intercept="-0.65" /></feComponentTransfer>
-      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" result="paper" />
-      <feMerge><feMergeNode in="paper"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </svg>
   <!-- Dynamic Context-Aware Liquid-Glass Sidebar -->
   <aside id="catSidebar" data-lg-sidebar aria-label="页面侧边栏"></aside>
 
-  <dialog id="stickerBook" aria-labelledby="bookTitle">
+  <dialog id="stickerBook" class="lg-crystal-rim" aria-labelledby="bookTitle">
     <div class="book-head">
       <h2 id="bookTitle">首页贴纸<small id="paintCount"></small></h2>
       <button id="closeBook" type="button" aria-label="关闭贴纸册">×</button>
@@ -62,7 +52,7 @@
 
       <!-- Tab 1: Menu (with embedded category sidebar) -->
       <main class="tab-view is-active" id="view-menu" data-view="menu">
-        <button id="coverButton" type="button" aria-haspopup="dialog" aria-controls="stickerBook">
+        <button id="coverButton" class="lg-crystal-rim" type="button" aria-haspopup="dialog" aria-controls="stickerBook">
           <span id="coverArt"></span>
           <strong>推推美食</strong>
           <span class="swap-art">换贴纸 <span aria-hidden="true">↗</span></span>
@@ -98,7 +88,7 @@
             </div>
           </div>
 
-          <section class="gacha-hero surface-card" id="gachaHeroStage">
+          <section class="gacha-hero surface-card lg-crystal-rim" id="gachaHeroStage">
             <canvas id="gachaHeroCanvas" class="gacha-hero-canvas" aria-hidden="true"></canvas>
             <div class="gacha-emblem" id="gachaEmblem">
               <img class="wish-art supper" src="./assets/wish/supper.webp?v=food3" alt="" draggable="false" />
@@ -551,8 +541,8 @@
   <script src="./js/config.js"></script>
   <script src="./js/supabase-client.js"></script>
   <script src="./js/menu-data.js"></script>
-  <script src="./js/stickers.js?v=food3"></script>
-  <script src="./js/app.js?v=food3"></script>
-  <script src="./js/gacha.js?v=food3"></script>
+  <script src="./js/stickers.js?v=glass4"></script>
+  <script src="./js/app.js?v=glass4"></script>
+  <script src="./js/gacha.js?v=glass4"></script>
 </body>
 </html>

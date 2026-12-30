@@ -1,15 +1,15 @@
 /* LGCrystal Dual-Theme Solid Neutral Grays + Romantic Rose Accent */
 :root {
-  --bg: #fbf3eb;
+  --bg: #e8e8ed;
   --card-bg: #f5f5f7;
   --card-bg-alt: #ededf1;
   --ink: #1d1d1f;
   --line: rgba(0, 0, 0, 0.075);
   --track-bg: rgba(0, 0, 0, 0.055);
-  --lg-accent: #c33154;
-  --lg-shell-ink: #c33154;
+  --lg-accent: #d94668;
+  --lg-shell-ink: #d94668;
   --lg-sh-pill-bg: rgba(217, 70, 104, 0.14);
-  --lg-tb-active: #c33154;
+  --lg-tb-active: #d94668;
   --lg-tb-ink: rgba(29, 29, 31, 0.80);
   --lg-tb-pill-bg: rgba(217, 70, 104, 0.14);
   --lg-btn-bg: rgba(255, 255, 255, 0.72);
@@ -23,7 +23,7 @@
   --takeout-bg: rgba(184, 102, 20, 0.11);
   --perk-ink: #7a3fa0;
   --perk-bg: rgba(122, 63, 160, 0.10);
-  --home-ink: #c33154;
+  --home-ink: #d94668;
   --home-bg: rgba(217, 70, 104, 0.10);
   --plate-bg: #ececef;
   --plate-line: rgba(29, 29, 31, 0.12);
@@ -51,7 +51,7 @@ body[data-theme="dark"] {
   --lg-menu-hover: rgba(255, 255, 255, 0.12);
   --lg-glass-bright: 1.05;
   --lg-glass-sat: 1.64;
-  --lg-tb-tint: rgba(76, 76, 82, 0.84);
+  --lg-tb-tint: rgba(76, 76, 82, 0.72);
   --lg-sw-thumb-bg: rgba(255, 255, 255, 0.36);
   --lg-sw-thumb-drag-bg: rgba(255, 255, 255, 0.22);
   --accent-soft: rgba(255, 107, 139, 0.18);
@@ -928,7 +928,7 @@ body.has-cart .dish-feed {
   align-items: center;
   gap: 5px;
   height: 30px;
-  padding: 0 11px;
+  padding: 0 11px 0 6px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--lg-accent);
@@ -955,19 +955,41 @@ body.has-cart .dish-feed {
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  padding: 24px 16px 18px;
+  padding: 20px 16px 18px;
   overflow: hidden;
   isolation: isolate;
 }
 
 .gacha-hero-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
+  display: none;
+}
+
+.gacha-emblem {
+  width: min(100%, 340px);
+  aspect-ratio: 2.73;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
 }
+
+.wish-art {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex: none;
+  pointer-events: none;
+}
+
+.wish-art.supper { width: 100%; height: 100%; }
+.wish-art.ticket { width: 22px; height: 22px; }
+.wish-art.bottle { width: 22px; height: 22px; }
+.wish-art.album { width: 24px; height: 24px; }
+.locked-thumb .gift { width: 52px; height: 52px; }
+.lock-label { position: absolute; clip-path: inset(50%); }
+.collection-title-row .card-title { display: flex; align-items: center; gap: 6px; }
+.gacha-actions > button { gap: 4px; }
 
 .gacha-hero > :not(.gacha-hero-canvas) {
   position: relative;
@@ -1064,7 +1086,7 @@ body.has-cart .dish-feed {
 .col-card.is-owned.star-3 { border-color: #3d92eb; }
 
 .col-card.is-locked {
-  opacity: 0.56;
+  opacity: 0.72;
 }
 
 .col-count {
@@ -1499,8 +1521,8 @@ body.has-cart .dish-feed {
 }
 
 .col-card.is-owned.star-3 { border: 1.5px solid rgba(122, 168, 255, 0.45); box-shadow: none; }
-.col-card.is-owned.star-4 { border: 2px solid #b56bff; box-shadow: 0 0 14px rgba(181, 107, 255, 0.24); }
-.col-card.is-owned.star-5 { border: 2px solid #f5b82e; box-shadow: 0 0 18px rgba(245, 184, 46, 0.36); }
+.col-card.is-owned.star-4 { border: 1.5px solid #b56bff; box-shadow: none; }
+.col-card.is-owned.star-5 { border: 1.5px solid #f5b82e; box-shadow: none; }
 
 .new-badge {
   position: absolute;
@@ -1915,15 +1937,17 @@ body.has-cart .dish-feed {
 }
 
 /* Escalating Level Card Auras */
-.col-card.lv-1, .pull-card.lv-1, .showcase-card.lv-1 { box-shadow: 0 0 10px rgba(74, 168, 255, 0.35); }
-.col-card.lv-2, .pull-card.lv-2, .showcase-card.lv-2 { box-shadow: 0 0 16px rgba(200, 100, 255, 0.48); }
-.col-card.star-5.lv-3, .pull-card.star-5.lv-3, .showcase-card.star-5.lv-3 { box-shadow: 0 0 22px rgba(245, 184, 46, 0.56); border-color: #f5b82e !important; }
-.col-card.star-5.lv-4, .pull-card.star-5.lv-4, .showcase-card.star-5.lv-4 { box-shadow: 0 0 28px rgba(255, 107, 139, 0.65), 0 0 14px rgba(245, 184, 46, 0.5); border-color: #ff6b8b !important; }
-.col-card.star-5.lv-5, .pull-card.star-5.lv-5, .showcase-card.star-5.lv-5 {
+.pull-card.lv-1, .showcase-card.lv-1 { box-shadow: 0 0 10px rgba(74, 168, 255, 0.35); }
+.pull-card.lv-2, .showcase-card.lv-2 { box-shadow: 0 0 16px rgba(200, 100, 255, 0.48); }
+.pull-card.star-5.lv-3, .showcase-card.star-5.lv-3 { box-shadow: 0 0 22px rgba(245, 184, 46, 0.56); border-color: #f5b82e !important; }
+.pull-card.star-5.lv-4, .showcase-card.star-5.lv-4 { box-shadow: 0 0 28px rgba(255, 107, 139, 0.65), 0 0 14px rgba(245, 184, 46, 0.5); border-color: #ff6b8b !important; }
+.pull-card.star-5.lv-5, .showcase-card.star-5.lv-5 {
   border-color: #ffd166 !important;
   box-shadow: 0 0 34px rgba(245, 184, 46, 0.8), 0 0 18px rgba(255, 107, 139, 0.65);
   animation: holoPulse 2.4s ease-in-out infinite alternate;
 }
+.pull-card:not(.star-5) .lv-up-badge { background: #7856ae; color: #fff; box-shadow: none; }
+.pull-card:not(.star-5) .card-xp-fill { background: #a88cda; }
 
 @keyframes holoPulse {
   from { box-shadow: 0 0 20px rgba(245, 184, 46, 0.65), 0 0 12px rgba(255, 107, 139, 0.45); }
@@ -2147,8 +2171,7 @@ body.has-cart .dish-feed {
 
 /* 5-Star burst flash + continuous metallic champagne-gold foil sheen */
 .pull-card.star-5::after,
-.showcase-card.star-5::after,
-.col-card.is-owned.star-5::after {
+.showcase-card.star-5::after {
   content: "";
   position: absolute;
   inset: -40% -60%;
@@ -2716,7 +2739,7 @@ body[data-theme="dark"] .k-star-tag {
   margin-bottom: 2px;
 }
 
-/* Illustrated menu and removable cover sticker */
+/* Solid neutral background + native LGCrystal cards + pure-food sprites */
 .paint[data-art="food"] { --art: url("../assets/stickers/food.webp?v=food3"); }
 .paint[data-art="chinese"] { --art: url("../assets/stickers/chinese.webp?v=food3"); }
 .paint[data-art="sweet"] { --art: url("../assets/stickers/sweet.webp?v=food3"); }
@@ -2731,18 +2754,11 @@ body[data-theme="dark"] .k-star-tag {
   background-repeat: no-repeat;
   pointer-events: none;
   flex: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
 }
 .paint, .table-art { user-select: none; }
-body[data-theme="light"] {
-  --card-bg: #fffdf9;
-  --ink: #442d29;
-  --home-ink: #b72b48;
-  --takeout-ink: #97490c;
-  --lg-tb-tint: rgba(255, 253, 249, .78);
-}
-.app-stage {
-  background-image: radial-gradient(circle, var(--line) 1px, transparent 1.2px);
-  background-size: 16px 16px;
+:is(.surface-card, .order-card, .wish-card, .kstat-card, .k-dish-row, .empty-box, .dish-card) {
+  border: 1px solid var(--line);
 }
 .table-art { display: none; }
 @media (min-width: 760px) {
@@ -2757,71 +2773,66 @@ body[data-theme="light"] {
     width: clamp(88px, min(10vw, 17vh), 160px);
     top: 9%;
     right: calc(50% + clamp(232px, 26vw, 360px));
-    transform: rotate(-13deg);
+    transform: rotate(-10deg);
   }
-  .table-art i:nth-child(n+4) { right: auto; left: calc(50% + clamp(232px, 26vw, 360px)); transform: rotate(12deg); }
-  .table-art i:nth-child(2), .table-art i:nth-child(5) { top: 42%; transform: translateX(-26%) rotate(15deg); }
-  .table-art i:nth-child(5) { transform: translateX(26%) rotate(-9deg); }
+  .table-art i:nth-child(n+4) { right: auto; left: calc(50% + clamp(232px, 26vw, 360px)); transform: rotate(10deg); }
+  .table-art i:nth-child(2), .table-art i:nth-child(5) { top: 42%; transform: translateX(-26%) rotate(10deg); }
+  .table-art i:nth-child(5) { transform: translateX(26%) rotate(-8deg); }
   .table-art i:nth-child(3), .table-art i:nth-child(6) { top: 73%; }
-  .phone-frame { box-shadow: 0 0 0 1px var(--line), 0 10px 48px var(--line); }
 }
 #coverButton {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: calc(100% - 24px);
-  margin: 4px 14px 2px 10px;
-  padding: 0 14px 0 6px;
+  gap: 10px;
+  width: calc(100% - 20px);
+  margin: 6px 10px 0;
+  padding: 8px 12px 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background-color: var(--card-bg);
-  background-image: linear-gradient(90deg, var(--accent-soft) 50%, transparent 50%),
-                    linear-gradient(var(--accent-soft) 50%, transparent 50%);
-  background-size: 18px 18px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--ink);
 }
-#coverArt { width: 86px; margin: -4px 0; transform: rotate(-6deg); }
+#coverArt { width: 52px; flex: none; }
 #coverButton strong {
-  font: 900 25px/1.4 KaiTi, STKaiti, 'Kaiti SC', serif;
-  letter-spacing: .05em;
-  transform: rotate(-3deg);
-  border-bottom: 3px solid var(--lg-accent);
-  border-radius: 24%;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 .swap-art {
   margin-left: auto;
-  background: var(--card-bg);
-  border-radius: 24px;
-  padding: 7px 11px;
+  background: var(--track-bg);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 11px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
-.page-title { display: flex; align-items: center; gap: 6px; }
-.page-title i, .kstat-card i { width: 46px; }
+.page-title { display: flex; align-items: center; gap: 8px; }
+.page-title i { width: 32px; }
+.kstat-card i { width: 36px; }
 .kstat-card .paint { opacity: 1; }
-.empty-box .paint { width: 104px; }
-.cat-rail-btn { padding: 5px 0; flex-direction: column; flex: none; gap: 1px; }
-.cat-rail-btn .paint { width: 33px; }
-.dish-card { grid-template-columns: 78px minmax(0, 1fr); gap: 6px; }
-.dish-thumb { width: 78px; height: 78px; }
+.empty-box .paint { width: 88px; }
+.cat-rail-btn { padding: 6px 4px; flex-direction: column; flex: none; gap: 2px; }
+.cat-rail-btn .paint { width: 28px; }
+.dish-card { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+.dish-thumb { width: 72px; height: 72px; }
 .dish-thumb:has(.paint), .k-dish-thumb:has(.paint), .spec-preview:has(.paint),
 .edit-photo-preview:has(.paint) { background: none; border: 0; }
 .dish-body, .dish-head { min-width: 0; }
 .dish-foot { flex-wrap: wrap; gap: 4px; }
 .dish-cta { margin-left: auto; }
 .cat-section-title { gap: 8px; }
-.cat-section-title::after { content: ""; border-bottom: 1px dashed var(--plate-line); flex: 1; }
-.cat-section-title span { order: 1; }
 @media (max-width: 374px) {
   .menu-layout { grid-template-columns: 68px minmax(0,1fr); gap: 4px; }
   .dish-card { grid-template-columns: 58px minmax(0,1fr); padding: 8px; }
   .dish-thumb { width: 58px; height: 58px; }
   .dish-name { font-size: 14px; }
-  #coverArt { width: 70px; }
-  #coverButton strong { font-size: 21px; }
+  #coverArt { width: 44px; }
+  #coverButton strong { font-size: 15px; }
 }
 @media (max-height: 735px) {
-  .cat-rail-btn .paint { width: 25px; }
-  .cat-rail-btn { padding-block: 3px; }
+  .cat-rail-btn .paint { width: 24px; }
+  .cat-rail-btn { padding-block: 4px; }
 }
 html:has(#stickerBook[open]) { overflow: hidden; }
 #stickerBook {
@@ -2829,14 +2840,16 @@ html:has(#stickerBook[open]) { overflow: hidden; }
   max-width: none;
   max-height: min(85dvh, 710px);
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: 22px;
   padding: 12px;
-  background: var(--card-bg);
+  background: var(--lg-overlay-bg);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
   color: var(--ink);
-  box-shadow: 0 12px 48px rgba(52,25,15,.16);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14);
 }
 #stickerBook[open] { display: flex; flex-direction: column; gap: 8px; }
-#stickerBook::backdrop { background: rgba(50,32,20,.32); }
+#stickerBook::backdrop { background: var(--lg-scrim-bg); }
 #stickerBook button { border: 0; background: transparent; border-radius: 12px; padding: 0; }
 .book-head { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; }
 .book-head small { margin-left: 8px; font-size: 12px; font-weight: 500; }
